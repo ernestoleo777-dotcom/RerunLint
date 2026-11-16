@@ -1,7 +1,8 @@
 # Evidence Graph B1
 
-This local development feature is additive to `researchauditkit.audit/v1`; it does not change
-audit/freeze/verify/gate exit meanings or publish a release.
+The explicit evidence graph is included in the RC4 release (`0.1.0rc4`). It is
+additive to `researchauditkit.audit/v1` and preserves the existing
+audit/freeze/verify/gate exit meanings. Running evidence commands creates no release.
 
 ## Start with a synthetic example
 
@@ -92,7 +93,7 @@ requested report is published; restoration failure remains UNRESOLVED and does n
 success-shaped output. Five additional engineering regression tests retain the original B0
 25-case contract without weakening its assertions.
 
-## Artifact impact analysis (development)
+## Artifact impact analysis
 
 `rak evidence impact GRAPH.json` performs the same bounded artifact observations
 as `doctor`, then propagates identity issues through explicitly declared links.

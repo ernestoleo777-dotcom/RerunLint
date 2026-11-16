@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -22,7 +22,7 @@ classifiers = [
 dev = [
   "pytest>=8",
   "build>=1",
-  "setuptools>=68",
+  "setuptools>=77.0.3",
   "wheel>=0.42",
   "pre-commit>=3",
   "ruff>=0.6",

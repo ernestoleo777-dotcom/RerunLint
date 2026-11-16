@@ -29,6 +29,26 @@ def test_single_version_source():
     assert __version__ == RELEASE_SOURCE_VERSION
 
 
+def test_spdx_license_uses_a_compatible_build_backend():
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert isinstance(metadata["project"]["license"], str)
+    build = {
+        req.name: req for req in map(Requirement, metadata["build-system"]["requires"])
+    }
+    development = {
+        req.name: req
+        for req in map(Requirement, metadata["project"]["optional-dependencies"]["dev"])
+    }
+    # PEP 639 SPDX strings are unsupported by the previously allowed backend.
+    # Both isolated builds and the documented no-isolation dev workflow need
+    # the same compatible lower bound. This leaves newer versions available.
+    for requirements in (build, development):
+        assert Version("68.0.0") not in requirements["setuptools"].specifier
+        assert Version("76.1.0") not in requirements["setuptools"].specifier
+        assert Version("77.0.3") in requirements["setuptools"].specifier
+    assert build["setuptools"].specifier == development["setuptools"].specifier
+
+
 def test_cli_version_matches_package():
     result = subprocess.run([sys.executable, "-m", "research_audit_kit.cli", "--version"], cwd=ROOT, env={"PYTHONPATH": str(ROOT / "src")}, text=True, capture_output=True, check=False)
     assert result.returncode == 0
