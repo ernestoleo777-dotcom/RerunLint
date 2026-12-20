@@ -1,8 +1,14 @@
 # ResearchAuditKit
 
-**重跑实验改了一个 CSV，论文里哪些地方需要复核？**
+[English](README.md) | 简体中文
 
-你标明每条结论依赖哪些文件。ResearchAuditKit 在本地检查文件是否变化或缺失，并沿着这些关系列出待复核的原文。无需上传数据、调用模型或执行实验代码。
+**重跑实验后，论文里还有哪些旧数字？**
+
+直接核对 LaTeX 表格与 CSV，定位到行号。还可以把摘要结论关联到结果文件，在 GitHub PR 中收到复核提示。全程本地检查，无需调用模型或编译论文。
+
+![合成示例中准确率从 83.0 降到 80.5，第 8 行需要更新，最优模型变为 Base](docs/paper-review.gif)
+
+[重放示例、检查均值与标准差、识别最优值](docs/paper.md) · [示例表格](examples/paper/grouped.tex)
 
 **实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
 
@@ -23,7 +29,7 @@ python -ISB src/research_audit_kit/paper.py examples/paper/main.tex examples/pap
 examples/paper/main.tex:6  MISMATCH table 1 Ours / accuracy prints 83.0, examples/paper/rerun.csv:3 has 81
 ```
 
-按行名和指标名自动匹配，无需手写映射。安装当前源码后可直接运行 `rak paper main.tex results.csv`。支持简单的 tabular 数值表格，遇到无法匹配的指标会提示复核。
+按行名和指标名自动匹配，无需手写映射。安装当前源码后可直接运行 `rak paper main.tex results.csv`。支持分组表头和常见数值表格，遇到无法匹配的指标会提示复核。
 
 [配置 GitHub PR 行内提示及 Codex、Claude Code、WorkBuddy 技能](docs/paper.md)
 

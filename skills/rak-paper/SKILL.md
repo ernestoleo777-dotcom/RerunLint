@@ -19,6 +19,12 @@ Match the first column by row name and other columns by metric header.
 Only use --percent when all bare CSV metrics are fractions and the table uses
 percentage points. Report ambiguous units before interpreting the comparison.
 
+For two-level grouped headers, check Group/Metric CSV names. For mean ± SD
+use one field or paired _mean and _std columns. Check the provenance of the
+spread before treating it as SD. Arrows rank unrounded means. Use --best
+Metric=min or Metric=max only if the direction is established. Preserve ties
+and distinguish WRONG_BOLD from a numeric mismatch or statistical significance.
+
 Summarize how many cells matched, differed and remained unresolved. For each
 problem give the TeX line, row, metric, printed value and CSV line/value when
 available. Exit 1 indicates differences. Exit 2 indicates unresolved cells or

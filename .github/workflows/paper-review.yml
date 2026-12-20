@@ -15,6 +15,10 @@ jobs:
         with:
           tex: examples/paper/main.tex
           csv: examples/paper/results.csv
+      - uses: ./paper-action
+        with:
+          tex: examples/paper/grouped.tex
+          csv: examples/paper/grouped.csv
       - name: Package portable skill
         run: python3 -ISB tools/package_skill.py "$RUNNER_TEMP/rak-paper.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

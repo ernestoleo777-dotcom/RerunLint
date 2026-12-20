@@ -17,7 +17,8 @@ def main():
         print("::error::percent must be true or false")
         return 2
     code = check(argparse.Namespace(tex=env["PAPER_TEX"], csv=env["PAPER_CSV"],
-                                    percent=scale == "true", format="github"))
+                                    percent=scale == "true", format="github",
+                                    best=env.get("PAPER_BEST", "").splitlines()))
     graph = env.get("PAPER_GRAPH", "")
     digest = env.get("PAPER_DIGEST", "")
     claims = env.get("PAPER_CLAIMS", "").split()
