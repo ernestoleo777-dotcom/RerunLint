@@ -426,12 +426,14 @@ def escape(text):
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
-def check(args):
+def check(args, *, report=None):
     try:
         entries = compare(read_file(args.tex), read_file(args.csv), args.percent, getattr(args, "best", ()))
     except (OSError, ValueError, csv.Error) as exc:
         print("Input error " + ascii(str(exc)), file=sys.stderr)
         return 2
+    if report is not None:
+        report(entries)
     issues = [e for e in entries if e["status"] != "MATCH"]
     if args.format == "json":
         print(json.dumps(dict(tex=args.tex, csv=args.csv, cells=entries)))

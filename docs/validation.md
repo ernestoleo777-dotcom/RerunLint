@@ -2,7 +2,7 @@
 
 A match means that a displayed value agrees at the precision printed in the
 paper. For these checks we used saved runs, with no model training and no
-execution of code from either project. The projects informed development.
+execution of code from any of the projects. The projects informed development.
 They are examples of compatibility, not an independent estimate of accuracy.
 
 | Source | Compared | Match | Different | Unresolved |
@@ -52,18 +52,41 @@ predictions were not checked. These are task-level scores, not raw predictions.
 
 ### Replay
 
+[Try one PULLM cell](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm).
+Both references point to the same printed number. Each seed links to its
+upstream line. The browser uses an abbreviated table, so its TeX line 3
+corresponds to line 35 of the supplement.
+
+
 From the RerunLint checkout with SciPy installed, run the following command.
 It fetches 26 data and TeX files (under 1 MiB total) from the pinned GitHub
 commits, checks each against [its SHA-256](../tools/paired_papers.sha256)
 and removes the temporary inputs on exit. It never runs upstream code.
 
 ```bash
-python tools/paired_papers.py --fetch
+python tools/paired_papers.py --fetch --verify
 ```
 
+With `--verify`, the command compares every table ID, TeX line, row,
+metric, printed string and outcome against fingerprints of the four reports
+at commit 2ce69c0. It also verifies the demo values and source locations.
+An unavailable input, changed outcome or failed controlled edit exits nonzero.
+Without that flag the tool reports observations without checking the baseline.
+
+We changed the last digit of the first number in each matching cell in memory,
+one at a time, by one unit at its displayed precision. A trial passes only if
+the targeted cell changes to MISMATCH and every other entry stays identical.
+All 878 edits were isolated (648 PULLM summary, 14 World Models, 216 embedding
+scores). This targets the adapted tables, skips unresolved counts, and avoids
+double-counting PULLM. It does not test independent papers, undetected missing
+cells, changes to SD alone or the prevalence of errors in research.
+
 Add `--json` for the original TeX path, line, table, row, metric, printed
-value, reference value and status for every comparison. Exit 0 means the
-replay completed. Inspect the counts for disagreements.
+value, reference value and status for every comparison. For PULLM the reference field also gives the upstream
+CSV, line numbers, metric and seed values or published mean and SD. The
+[manual GitHub workflow](../.github/workflows/paired-papers.yml) saves a
+seven-day JSON artifact. A successful verification includes the known
+differences and unresolved comparisons. Inspect the counts for disagreements.
 
 For example, [line 35](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35)
 prints 0.089 ± 0.017 for Naive AUC at 0.2. The rounded runs give an SD

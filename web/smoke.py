@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run against the built site with Python Playwright and Chrome installed."""
+import hashlib
 import json
+import re
+import zipfile
 import sys
 from pathlib import Path
 
@@ -8,6 +11,16 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from research_audit_kit.paper import compare  # noqa: E402
+
+
+def check_downloads(site):
+    archive = site / "rak-paper.zip"
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert (site / "rak-paper.sha256").read_text().strip() == digest + "  rak-paper.zip"
+    with zipfile.ZipFile(archive) as bundle:
+        assert bundle.read("rak-paper/scripts/paper.py") == (site / "paper.py").read_bytes()
+    template = (site / "rerunlint.yml").read_text()
+    assert re.search(r"RerunLint/paper-action@[a-f0-9]{40}$", template, re.MULTILINE)
 
 
 def smoke(url):
@@ -45,10 +58,31 @@ def smoke(url):
         editors.last.fill("id,Score,Score")
         page.click("#run")
         expect(summary).to_contain_text("unique CSV header")
+        page.select_option("#example", "pullm")
+        expect(summary).to_have_text("1 cell checked · 1 to review")
+        expect(page.locator("#stat")).to_contain_text("0.0175325 → 0.018")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 375
+        assert page.locator("#seeds a").count() == 10
+        page.click("#published")
+        expect(summary).to_have_text("1 cell checked · 0 to review")
+        page.click("#runs")
+        expect(summary).to_have_text("1 cell checked · 1 to review")
+        first = page.locator("#seeds input").first
+        first.fill("1.2")
+        page.click("#run")
+        expect(summary).to_contain_text("Enter AUC")
+        first.fill("0.121")
+        page.click("#run")
+        expect(page.locator("#stat")).to_contain_text("Edited scenario")
+        page.click("#reset")
+        expect(page.locator("#stat")).to_contain_text("0.0175325 → 0.018")
         assert not errors, errors
         assert not [r for r in requests if not r.startswith("blob:")], requests
         browser.close()
 
 
 if __name__ == "__main__":
+    site = Path(__file__).resolve().parent / "_site"
+    if site.exists():
+        check_downloads(site)
     smoke(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8391/")

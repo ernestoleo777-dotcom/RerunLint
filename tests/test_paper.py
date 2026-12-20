@@ -278,3 +278,22 @@ B & Other & 3 \\
 \end{tabular}"""
     with pytest.raises(ValueError):
         compare(source, "id,Score\nB,3\n")
+
+
+def test_action_summary_and_counts_on_incomplete_check(tmp_path, monkeypatch):
+    outputs, summary = tmp_path / "counts", tmp_path / "summary"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    (tmp_path / "p.tex").write_text(TEX.replace("Base", "[private]"))
+    (tmp_path / "r.csv").write_text(CSV.replace("83", "81"))
+    result = action(tmp_path)
+    assert result.returncode == 2
+    assert dict(line.split("=") for line in outputs.read_text().splitlines()) == {
+        "checked": "4", "matched": "1", "mismatches": "1", "wrong_bold": "0", "unresolved": "2"
+    }
+    assert "| 4 | 1 | 1 | 0 | 2 |" in summary.read_text()
+    assert "private" not in summary.read_text()
+    outputs.unlink()
+    (tmp_path / "p.tex").write_text("bad")
+    assert action(tmp_path).returncode == 2
+    assert not outputs.exists()

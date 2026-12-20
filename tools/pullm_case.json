@@ -1,0 +1,44 @@
+{
+  "runs": {
+    "file": "outputs/benchmark_runs.csv",
+    "lines": [
+      2,
+      38,
+      74,
+      110,
+      146,
+      182,
+      218,
+      254,
+      290,
+      326
+    ],
+    "field": "auc",
+    "values": [
+      "0.082",
+      "0.093",
+      "0.082",
+      "0.089",
+      "0.092",
+      "0.088",
+      "0.113",
+      "0.106",
+      "0.047",
+      "0.093"
+    ]
+  },
+  "summary": {
+    "file": "outputs/benchmark_summary.csv",
+    "lines": [
+      15
+    ],
+    "field": "auc",
+    "values": [
+      "0.089",
+      "0.017"
+    ]
+  },
+  "printed": "0.089$\\pm$0.017",
+  "line": 35,
+  "commit": "ed2955844ab744742c1c73bafa6f39c263a76263"
+}

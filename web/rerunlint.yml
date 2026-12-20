@@ -1,0 +1,16 @@
+name: Check paper tables
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - id: paper
+        uses: ernestoleo777-dotcom/RerunLint/paper-action@PINNED_REVISION
+        with:
+          tex: paper.tex
+          csv: results.csv

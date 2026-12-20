@@ -4,7 +4,7 @@
 
 ![Example check showing a stale accuracy value on TeX line 6](preview.png)
 
-From this folder with Node.js 20+ and Python 3.10+ installed, run
+From this folder with a Git checkout, Node.js 20+ and Python 3.10+ installed, run
 
 ~~~sh
 npm ci --ignore-scripts
@@ -15,7 +15,17 @@ python3 -m http.server 8391 --bind 127.0.0.1 --directory _site
 Open [localhost](http://127.0.0.1:8391/). Change 83.0 on line 6 to
 81.0 and run the check again. Select a result to select the TeX row or
 use its CSV line button to inspect the reference. JSON includes all
-cells even when the issues filter is on. The demo inputs are synthetic.
+cells even when the issues filter is on. The three starter examples use synthetic data.
+[Open the PULLM example](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm)
+to recompute an adapted cell. Follow a seed link for the original CSV line.
+Switching to the published summary changes only the reference. Any edited
+seeds are hypothetical. Reset restores the published records. The #pullm
+link shares the example only, never the current editor contents.
+
+The build includes a skill ZIP, its SHA-256 digest, and a PR workflow pinned
+to the Git checkout. Use a clean checkout of an available upstream commit
+when distributing the workflow. A fork or local commit may not resolve in
+the upstream repository.
 
 The site serves its own Python runtime and a copy of the CLI checker.
 The first load needs roughly 15 MiB before compression. A Web Worker

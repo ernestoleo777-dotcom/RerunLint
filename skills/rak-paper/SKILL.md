@@ -31,3 +31,14 @@ available. Exit 1 indicates differences. Exit 2 indicates unresolved cells or
 input errors and may coexist with differences. A matching table only checks
 displayed numbers at their printed precision. It cannot establish which run
 was used, experimental validity or whether prose conclusions hold.
+
+For a rerun handoff, identify the reference CSV and any seed count and rounding
+policy supplied by the researcher. If both a published summary and a recomputed
+CSV are available, check them separately. Label the two reports and preserve
+disagreements. A change in rounding can affect the last printed digit. Do not
+silently choose the file with more matches or rewrite a value to make it pass.
+
+Example request in Chinese
+
+> 用 rak-paper 分别核对 paper.tex 与 summary.csv、rerun.csv。按表格和行号列出
+> 只在一份 CSV 中出现的差异，标明未解析项，保留原始文件。

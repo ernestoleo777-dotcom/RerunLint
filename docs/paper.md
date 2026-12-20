@@ -93,7 +93,11 @@ The paired synthetic fixtures in examples/paper exercise numeric correctness.
 
 ## Codex, Claude Code and WorkBuddy
 
-Build a self-contained local package from a reviewed checkout.
+[Download the skill](https://ernestoleo777-dotcom.github.io/RerunLint/rak-paper.zip)
+and [SHA-256 file](https://ernestoleo777-dotcom.github.io/RerunLint/rak-paper.sha256).
+Save both in the same folder and check with `shasum -a 256 -c rak-paper.sha256`.
+This detects a damaged download. Review the included script before using it.
+You can also build a self-contained package from a reviewed checkout.
 
 ```bash
 python tools/package_skill.py rak-paper.zip
@@ -115,7 +119,17 @@ unresolved cells with line numbers. Leave the files untouched.”
 
 ## GitHub pull requests
 
-Copy this into .github/workflows/paper.yml in the paper repository. Replace
+[Download a revision-pinned workflow](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml)
+and save it as `.github/workflows/rerunlint.yml`. Set `tex` and `csv` to
+project-relative paths and review the commit. The action writes a counts-only
+job summary. Annotations and logs can include values, so run it only where
+the inputs are suitable for CI. A step with ID `paper` exposes
+`steps.paper.outputs.checked`, `matched`, `mismatches`, `wrong_bold` and
+`unresolved` under the same prefix. Input errors return no counts.
+Use `if: always()` to read them in a follow-up step even on differences.
+Missing outputs do not mean zero. Claim checks can fail independently.
+
+For manual setup, copy this into .github/workflows/paper.yml in the paper repository. Replace
 REVIEWED_SHA with a full reviewed RerunLint commit containing paper-action.
 Use a hosted Linux runner with Python 3.10+. The check annotates discrepancies
 in the workflow and fails on incomplete coverage. GitHub controls which

@@ -361,3 +361,21 @@ footer a {
     min-width: 740px;
   }
 }
+#openCase {margin: -6px 0 16px; color: var(--ink)}
+#case, #workflow {
+  background:white; border:1px solid var(--line); border-radius:15px;
+  margin:18px 0; padding:18px; font-size:14px;
+}
+#case {background:linear-gradient(110deg,#fff,#f1f0ff); border-color:#d5d0fc}
+#case a,#workflow a {color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.caseTop {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#case button {font-size:13px;padding:9px}
+#case [aria-pressed=true] {background:var(--ink);color:white}
+#case strong {font-size:17px;letter-spacing:-.3px}
+#seeds {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin:16px 0}
+#seeds a {font-size:12px;text-decoration:none}
+#seeds input {width:100%;padding:8px 4px;margin:6px 0;border-radius:7px;border:1px solid #c6c6e6;font:14px ui-monospace,monospace;text-align:center}
+#case:not([hidden]) + #editors :is(pre,textarea){height:98px}
+#workflow summary {cursor:pointer;color:var(--ink);font-weight:600}
+@media(max-width:900px){#seeds{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:450px){#case{padding:12px}#seeds{gap:5px}#seeds a{font-size:10px}#seeds input{font-size:12px;padding:7px 0}}

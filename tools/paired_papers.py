@@ -9,6 +9,7 @@ import json
 import re
 import statistics as stats
 import sys
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
@@ -57,8 +58,15 @@ def fetch(root):
         repo, commit = SOURCES[path.parts[0]]
         relative = path.relative_to(path.parts[0]).as_posix()
         url = f"https://raw.githubusercontent.com/{repo}/{commit}/{relative}"
-        with urlopen(url, timeout=30) as response:
-            data = response.read(1_000_000)
+        for attempt in range(3):
+            try:
+                with urlopen(url, timeout=30) as response:
+                    data = response.read(1_000_000)
+                break
+            except OSError:
+                if attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"SHA-256 mismatch for {path}")
         dest = root / path
@@ -70,12 +78,44 @@ def fetch(root):
         list(pool.map(download, manifest().items()))
 
 
-def check(source, rows, expected, offset, label):
+def challenge(source, data, cells):
+    """Perturb a single last-place digit per matched cell in these literal layouts."""
+    lines = source.splitlines(keepends=True)
+    tested = 0
+    for idx, cell in enumerate(cells):
+        if cell["status"] != "MATCH":
+            continue
+        line = cell["line"] - 1
+        # These three adapters use one physical line per data row and no body spans.
+        fields = lines[line].split("&")
+        column = 1 + sum(c["line"] == cell["line"] for c in cells[:idx])
+        if column >= len(fields) or cell["printed"] not in fields[column]:
+            raise ValueError("Mutation target differs from the extracted cell")
+        match = re.search(r"\d+(?:\.\d+)?", cell["printed"])
+        if not match:
+            raise ValueError("Expected a numeric display")
+        digit = match.end() - 1
+        printed = cell["printed"]
+        old = int(printed[digit])
+        altered = printed[:digit] + str(old + 1 if old < 9 else 8) + printed[digit + 1:]
+        fields[column] = fields[column].replace(printed, altered, 1)
+        changed = "".join([*lines[:line], "&".join(fields), *lines[line + 1:]])
+        expected = cells.copy()
+        expected[idx] = dict(cell, printed=altered, status="MISMATCH")
+        if compare(changed, data) != expected:
+            raise ValueError(f"Mutation did not isolate {cell['row']} / {cell['metric']}")
+        tested += 1
+    return tested
+
+
+def check(source, rows, expected, offset, label, trials=None):
     out = io.StringIO()
     csv.writer(out).writerows(rows)
     cells = compare(source, out.getvalue())
     if len(cells) != expected:
         raise ValueError("Unexpected number of table cells")
+    if trials is not None:
+        trials[label] = challenge(source, out.getvalue(), cells)
     for cell in cells:
         cell["line"] += offset
         cell["table"] = label
@@ -83,7 +123,7 @@ def check(source, rows, expected, offset, label):
     return cells
 
 
-def pullm(root):
+def pullm(root, trials=None):
     methods = {
         "naive": "Naive",
         "clust": "Clust",
@@ -98,7 +138,9 @@ def pullm(root):
     summaries = {}
     for kind in ("runs", "summary"):
         with (root / f"outputs/benchmark_{kind}.csv").open(encoding="utf8") as stream:
-            for row in csv.DictReader(stream):
+            reader = csv.DictReader(stream)
+            for row in reader:
+                row["_line"] = reader.line_num
                 key = (
                     row["labelling_strategy"],
                     row["dataset"],
@@ -127,6 +169,7 @@ def pullm(root):
         cells = []
         for strategy, dataset, table, offset in tables:
             rows = [["model"] + [f"{m}/{r}" for m in metrics.values() for r in rates]]
+            trace = {}
             for method, label in methods.items():
                 values = [label]
                 for metric in metrics:
@@ -140,19 +183,30 @@ def pullm(root):
                         else:
                             mean = Decimal(summaries[k][metric + "_mean"])
                             sd = Decimal(summaries[k][metric + "_std"])
+                        sources = ([runs[k][str(i)] for i in range(1, 11)]
+                                   if reference == "runs" else [summaries[k]])
+                        trace[label, f"{metrics[metric]}/{rate}".casefold()] = {
+                            "file": f"outputs/benchmark_{reference}.csv",
+                            "lines": [r["_line"] for r in sources],
+                            "field": metric,
+                            "values": ([r[metric] for r in sources] if reference == "runs"
+                                       else [str(mean), str(sd)]),
+                        }
                         # Supplement omits SD when the published three-digit SD is zero.
                         values.append(
                             f"{mean:.16f}"
                             + (f"±{sd:.16f}" if sd >= Decimal("0.0005") else "")
                         )
                 rows.append(values)
-            cells.extend(
-                check(table, rows, 54, offset, f"tab:details_{strategy}_{dataset}")
-            )
+            batch = check(table, rows, 54, offset, f"tab:details_{strategy}_{dataset}",
+                          trials if reference == "summary" else None)
+            for cell in batch:
+                cell["reference"] = trace[cell["row"], cell["metric"]]
+            cells.extend(batch)
         yield "pullm/" + reference, cells
 
 
-def world(root):
+def world(root, trials=None):
     from scipy.stats import ttest_ind
 
     data = {}
@@ -243,11 +297,11 @@ def world(root):
         rows.append([name, f"{g:.16f}", f"{p:.16f}", f"{len(a)}/{len(b)}"])
     yield (
         "world-models/runs",
-        check(table, rows, 21, tex.count("\n", 0, start), "Planned comparisons"),
+        check(table, rows, 21, tex.count("\n", 0, start), "Planned comparisons", trials),
     )
 
 
-def embeddings(root):
+def embeddings(root, trials=None):
     """Project rank/type out of the table and aggregate the 37 saved task scores."""
     aliases = json.loads(Path(__file__).with_name("embedding_models.json").read_text())
     categories = {"Classification": 8, "Clustering": 9, "STS": 10,
@@ -281,14 +335,39 @@ def embeddings(root):
             if len(parts) != 9:
                 raise ValueError("Unexpected embedding table layout")
             lines[i] = "&".join([parts[1], *parts[3:]])
-    cells = check("\n".join(lines), rows, 216, 0, "tab:full_results_by_category")
+    cells = check("\n".join(lines), rows, 216, 0, "tab:full_results_by_category", trials)
     if {cell["row"] for cell in cells} != set(aliases.values()):
         raise ValueError("Unexpected model labels")
     yield "embedders-dilemma/tasks", cells
 
 
-def replay(root, as_json):
+def fingerprint(cells):
+    # Ignore platform-specific last digits of floating-point reference values.
+    keys = ("table", "line", "row", "metric", "printed", "status")
+    records = [[cell[k] for k in keys] for cell in cells]
+    return hashlib.sha256(json.dumps(records, separators=(",", ":")).encode()).hexdigest()
+
+
+def verify_reports(reports):
+    baseline = json.loads(Path(__file__).with_name("paired_baseline.json").read_text())
+    observed = {name: fingerprint(report["cells"]) for name, report in reports.items()}
+    changed = [k for k in sorted(observed.keys() | baseline.keys())
+               if observed.get(k) != baseline.get(k)]
+    if changed:
+        raise ValueError("Missing or changed cell reports: " + ", ".join(changed))
+
+
+    demo = json.loads(Path(__file__).with_name("pullm_case.json").read_text())
+    for source in ("runs", "summary"):
+        row = reports["pullm/" + source]["cells"][0]
+        if (demo["commit"] != SOURCES["pullm"][1] or demo[source] != row["reference"]
+                or demo["printed"] != row["printed"] or demo["line"] != row["line"]):
+            raise ValueError("Browser example differs from pinned inputs")
+
+
+def replay(root, as_json, verify=False):
     reports = {}
+    trials = {}
     for reader, folder, tex in [
         (pullm, "pullm", "paper/supplement.tex"),
         (world, "developmental-world-models", "papers/world-models/arxiv/main.tex"),
@@ -297,12 +376,18 @@ def replay(root, as_json):
         if reader is embeddings and not (root / folder).exists():
             print("Skipping optional embedders-dilemma checkout", file=sys.stderr)
             continue
-        for name, cells in reader(root / folder):
+        for name, cells in reader(root / folder, **({"trials": trials} if verify else {})):
             reports[name] = {
                 "source": f"{folder}/{tex}",
                 "counts": Counter(cell["status"] for cell in cells),
                 "cells": cells,
             }
+    if verify:
+        verify_reports(reports)
+        if sum(trials.values()) != 878:
+            raise ValueError("Incomplete single-cell challenge")
+        print("Verified four comparison reports and isolated 878/878 single-cell edits.",
+              file=sys.stderr)
     if as_json:
         print(json.dumps(reports, ensure_ascii=False, indent=2))
     else:
@@ -322,12 +407,16 @@ def main():
     parser.add_argument(
         "--json", action="store_true", help="Include every cell and TeX line"
     )
+    parser.add_argument("--verify", action="store_true",
+                        help="Require the pinned inputs and expected per-cell outcomes")
     args = parser.parse_args()
+    if args.verify and not args.fetch:
+        parser.error("--verify requires --fetch")
     try:
         if args.fetch:
             with TemporaryDirectory() as tmp:
                 fetch(Path(tmp))
-                replay(Path(tmp), args.json)
+                replay(Path(tmp), args.json, args.verify)
         else:
             replay(args.root, args.json)
     except (ValueError, OSError, ImportError) as exc:
