@@ -10,6 +10,9 @@ inputs:
   percent:
     description: Scale CSV fractions by 100
     default: 'false'
+  best:
+    description: One metric=min or metric=max per line, for metrics without arrows
+    default: ''
   graph:
     description: Optional evidence graph path
     default: ''
@@ -27,6 +30,7 @@ runs:
         PAPER_TEX: ${{ inputs.tex }}
         PAPER_CSV: ${{ inputs.csv }}
         PAPER_PERCENT: ${{ inputs.percent }}
+        PAPER_BEST: ${{ inputs.best }}
         PAPER_GRAPH: ${{ inputs.graph }}
         PAPER_DIGEST: ${{ inputs.digest }}
         PAPER_CLAIMS: ${{ inputs.claims }}

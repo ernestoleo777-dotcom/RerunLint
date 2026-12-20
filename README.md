@@ -2,11 +2,15 @@
 
 English | [简体中文](README.zh-CN.md)
 
-**You reran an experiment. Which sentences in your paper need another look?**
+**Catch stale numbers in your LaTeX paper after a rerun.**
 
-Link statements to result files once. ResearchAuditKit checks for changed or missing
-files and shows the exact statements you linked to them. It runs locally without
-uploading data, calling a model or running your experiments.
+Compare tables with CSV results down to the source line. Link the abstract to
+its evidence and flag changes in a pull request. Runs locally without a model,
+data upload or TeX compiler.
+
+![Synthetic rerun changes accuracy from 83.0 to 80.5 on line 8 and makes Base the winner](docs/paper-review.gif)
+
+[Replay the demo, check mean ± SD and rank results](docs/paper.md) · [Example table](examples/paper/grouped.tex)
 
 **Experimental — release candidate v0.1.0rc5 — GitHub prerelease — no stable release**
 
@@ -29,7 +33,7 @@ examples/paper/main.tex:6  MISMATCH table 1 Ours / accuracy prints 83.0, example
 ```
 
 Rows and metrics match by name. After installing this checkout, run
-`rak paper main.tex results.csv` on simple numeric tabular tables.
+`rak paper main.tex results.csv` on numeric tables.
 Missing metrics are reported as unresolved.
 
 [Add PR annotations or install the Codex, Claude Code and WorkBuddy skill](docs/paper.md)

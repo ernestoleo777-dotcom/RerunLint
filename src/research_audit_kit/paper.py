@@ -7,14 +7,13 @@ import json
 import re
 import stat
 import sys
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Context, Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-START = re.compile(r"\\begin\{tabular\}\s*\{[lcr| ]+\}")
-END = r"\end{tabular}"
-NUMBER = re.compile(r"([+-]?\d{1,16}(?:\.\d{1,10})?)(?:\\?%)?")
-RULE = re.compile(r"\\(?:toprule|midrule|bottomrule|hline)\b")
-STYLE = re.compile(r"\\(?:textbf|textit|underline|emph)\{([^{}]*)\}")
+START = re.compile(r"\\begin\{(tabular|longtable)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
+NUMBER = re.compile(r"([+-]?(?:\d{1,16}(?:\.\d{1,25})?|\.\d{1,25}))(?:\\?%)?")
+RULE = re.compile(r"\\(?:toprule|midrule|bottomrule|hline)\b|\\cmidrule(?:\([lr]+\))?\{\d+-\d+\}")
+STYLE = re.compile(r"\\(?:textbf|mathbf|textit|underline|emph)\{(.*)\}")
 
 
 def read_file(name):
@@ -53,75 +52,180 @@ def index_csv(text):
     return records
 
 
+def plain(cell):
+    """Remove only whole-cell display wrappers."""
+    cell = cell.strip()
+    for _ in range(6):
+        if len(cell) > 1 and cell.startswith("$") and cell.endswith("$"):
+            cell = cell[1:-1].strip()
+        elif (style := STYLE.fullmatch(cell)):
+            cell = style[1].strip()
+        else:
+            break
+    return cell
+
+
+def measurement(text, scale=False):
+    parts = re.split(r"±|\\pm(?![a-zA-Z])|\+/-", plain(text.replace(r"$\pm$", "±")))
+    if len(parts) > 2:
+        return None
+    values = []
+    for part in parts:
+        atom = plain(part)
+        if re.fullmatch(r"[+-]?\d{1,3}(,\d{3})+(\.\d+)?", atom):
+            atom = atom.replace(",", "")
+        match = NUMBER.fullmatch(atom)
+        if not match:
+            return None
+        value = Decimal(match[1])
+        if scale and not atom.endswith("%"):
+            value = Context(prec=48).multiply(value, Decimal(100))
+        if abs(value) >= 10**16:
+            return None
+        values.append(value)
+    if len(values) == 2 and values[1] < 0:
+        return None
+    return values
+
+
 def rows(body, offset):
     start = 0
-    for match in re.finditer(r"\\\\|\Z", body):
+    for match in re.finditer(r"\\\\(?:\[[^\]\n]{1,32}\])?|\Z", body):
         part = RULE.sub(lambda m: " " * len(m[0]), body[start:match.start()])
         if part.strip():
-            yield offset + start + len(part) - len(part.lstrip()), [
-                STYLE.sub(r"\1", cell.strip()).strip() for cell in part.split("&")
-            ]
+            fields = [c.strip() for c in re.split(r"(?<!\\)&", part)]
+            if any(len(c) > 512 for c in fields):
+                raise ValueError("Cell too long")
+            yield offset + start + len(part) - len(part.lstrip()), fields
         start = match.end()
 
 
-def compare(tex, data, percent=False):
-    records = index_csv(data)
-    # Keep source locations intact when ignoring ordinary LaTeX comments.
+def header(iterator, width):
+    _, first = next(iterator, (0, []))
+    if any(r"\multicolumn" in c for c in first):
+        groups = []
+        for cell in first:
+            span = re.fullmatch(r"\\multicolumn\{(\d{1,3})\}\{[|lcr ]+\}\{([^{}]*)\}", cell)
+            if span:
+                if not 1 <= int(span[1]) <= width:
+                    raise ValueError("Invalid header span")
+                groups.extend([plain(span[2])] * int(span[1]))
+            else:
+                groups.append(cell)
+            if len(groups) > width:
+                raise ValueError("Invalid header width")
+        _, second = next(iterator, (0, []))
+        if len(groups) != width or len(second) != width:
+            raise ValueError("Expected a second header row")
+        first = [a + "/" + plain(b) if a and b else a or plain(b)
+                 for a, b in zip(groups, second)]
+    if len(first) != width:
+        raise ValueError("Invalid column count")
+    metrics = {}
+    for field in first[1:]:
+        label = plain(field)
+        arrow = re.search(r"\s*\$?(\\uparrow|\\downarrow|↑|↓)\$?$", label)
+        name = key(plain(label[:arrow.start()] if arrow else label))
+        if not name or name in metrics:
+            raise ValueError("Missing or duplicate metric")
+        metrics[name] = None if not arrow else ("max" if arrow[1] in (r"\uparrow", "↑") else "min")
+    return metrics
+
+
+def table_rows(tex):
     tex = re.sub(r"(?<!\\)%[^\n]*", lambda m: " " * len(m[0]), tex)
     tables = list(START.finditer(tex))
-    if (not tables or len(tables) != tex.count(r"\begin{tabular}")
-            or len(tables) != tex.count(END)
-            or re.search(r"\\(?:begin\{(?:tabular\*|tabularx|longtable|verbatim)\}|verb\b)", tex)):
-        raise ValueError("Expected literal tabular tables with l/c/r columns")
-    entries = []
+    if (not tables or len(tables) != len(re.findall(r"\\begin\{(?:tabular|longtable)\}", tex))
+            or len(tables) != len(re.findall(r"\\end\{(?:tabular|longtable)\}", tex))
+            or re.search(r"\\(?:begin\{(?:tabular\*|tabularx|verbatim)\}|verb\b)", tex)):
+        raise ValueError("Expected literal tabular or longtable blocks")
     previous = 0
     line = 1
     for number, table in enumerate(tables, 1):
-        end = tex.find(END, table.end())
+        end = tex.find(r"\end{" + table[1] + "}", table.end())
         if end < 0 or table.start() < previous:
             raise ValueError("Unbalanced or nested tables")
+        columns = re.sub(r"@\{\}|[| ]", "", table[2])
+        columns = re.sub(r"p\{[0-9.]+(?:cm|mm|pt|in)\}", "l", columns)
+        if not re.fullmatch("[lcr]{2,256}", columns):
+            raise ValueError("Unsupported column specification")
         body = tex[table.end():end]
+        if table[1] == "longtable" and r"\endfirsthead" in body:
+            first, rest = body.split(r"\endfirsthead", 1)
+            _, marker, data = rest.partition(r"\endlastfoot")
+            if (not marker or r"\endhead" not in rest or
+                    "&" in rest.split(r"\endhead", 1)[1].split(r"\endlastfoot", 1)[0]):
+                raise ValueError("Unsupported repeated header")
+            first = re.sub(r"^\s*\\caption\{[^{}]*\}(?:\\label\{[^{}]*\})?\s*\\\\",
+                           lambda m: " " * len(m[0]), first)
+            repeated = rest.split(r"\endhead", 1)[0]
+            if list(c for _, c in rows(first, 0)) != list(c for _, c in rows(repeated, 0)):
+                raise ValueError("Repeated header differs")
+            body = first + " " * (len(body) - len(first) - len(data)) + data
         iterator = rows(body, table.end())
-        _, header = next(iterator, (0, []))
-        metrics = [key(h) for h in header[1:]]
-        columns = sum(c in "lcr" for c in table.group().split("{")[-1])
-        if columns > 256 or columns != len(header) or any(len(h) > 512 for h in header):
-            raise ValueError(f"Invalid column count or header in table {number}")
-        if not metrics or len(set(metrics)) != len(metrics) or not all(metrics):
-            raise ValueError(f"Ambiguous header in table {number}")
+        metrics = header(iterator, len(columns))
         seen = set()
         for pos, cells in iterator:
             line += tex.count("\n", previous, pos)
             previous = pos
-            name = key(cells[0])
-            if any(len(cell) > 512 for cell in cells):
-                raise ValueError(f"Cell too long at line {line}")
-            if len(cells) != len(header) or not name or name in seen:
+            name = key(plain(cells[0]))
+            if len(cells) != len(columns) or not name or name in seen:
                 raise ValueError(f"Unsupported or duplicate row at line {line}")
             seen.add(name)
-            source, values = records.get(name, (None, {}))
-            for metric, printed in zip(metrics, cells[1:]):
-                raw = values.get(metric, "").strip()
-                value = NUMBER.fullmatch(printed)
-                actual = NUMBER.fullmatch(raw)
-                status = "UNRESOLVED"
-                if value and actual:
-                    shown = Decimal(value[1])
-                    expected = Decimal(actual[1])
-                    if percent and not raw.endswith("%"):
-                        expected *= 100
-                    if abs(expected) < 10**16:
-                        rounded = expected.quantize(Decimal(1).scaleb(shown.as_tuple().exponent),
-                                                    rounding=ROUND_HALF_UP)
-                        status = "MATCH" if shown == rounded else "MISMATCH"
-                entries.append(dict(table=number, line=line, row=cells[0], metric=metric,
-                                    printed=printed, csv_line=source, result=raw, status=status))
-                if len(entries) > 10000:
-                    raise ValueError("Too many table cells")
+            yield number, line, cells, metrics
         if not seen:
             raise ValueError(f"Empty table {number}")
         line += tex.count("\n", previous, end)
         previous = end
+
+
+def compare(tex, data, percent=False, directions=()):
+    records = index_csv(data)
+    requested = {}
+    for item in directions:
+        metric, _, direction = item.rpartition("=")
+        if not key(metric) or key(metric) in requested or direction not in ("min", "max"):
+            raise ValueError("Use --best Metric=max or --best Metric=min once per metric")
+        requested[key(metric)] = direction
+    entries = []
+    groups = {}
+    for number, line, cells, metrics in table_rows(tex):
+        source, values = records.get(key(plain(cells[0])), (None, {}))
+        for (metric, arrow), printed in zip(metrics.items(), cells[1:]):
+            direction = requested.get(metric, arrow)
+            if arrow and direction != arrow:
+                raise ValueError("Ranking direction conflicts with header")
+            raw = values.get(metric, "").strip()
+            if metric in values and metric + "_mean" in values and metric + "_std" in values:
+                raise ValueError("Ambiguous direct and split metric columns")
+            if metric not in values and metric + "_mean" in values and metric + "_std" in values:
+                raw = values[metric + "_mean"] + " ± " + values[metric + "_std"]
+            shown, actual = measurement(printed), measurement(raw, percent)
+            status = "UNRESOLVED"
+            if shown and actual and len(shown) == len(actual):
+                matches = all(a.quantize(Decimal(1).scaleb(s.as_tuple().exponent),
+                                         rounding=ROUND_HALF_UP, context=Context(prec=48)) == s
+                              for a, s in zip(actual, shown))
+                status = "MATCH" if matches else "MISMATCH"
+            entry = dict(table=number, line=line, row=cells[0], metric=metric,
+                         printed=printed, csv_line=source, result=raw, status=status)
+            entries.append(entry)
+            if len(entries) > 10000:
+                raise ValueError("Too many table cells")
+            if direction:
+                groups.setdefault((number, metric, direction), []).append((entry, actual))
+    if requested.keys() - {m for _, m, _ in groups}:
+        raise ValueError("Requested ranking metric not present")
+    for (_, _, direction), group in groups.items():
+        complete = all(e["status"] != "UNRESOLVED" for e, _ in group)
+        if complete:
+            optimum = (max if direction == "max" else min)(v[0] for _, v in group)
+        for e, values in group:
+            winner = values[0] == optimum if complete else None
+            e.update(best=winner, direction=direction)
+            if (winner is False and e["status"] == "MATCH"
+                    and re.search(r"\\(?:textbf|mathbf)\{", e["printed"])):
+                e["status"] = "WRONG_BOLD"
     return entries
 
 
@@ -129,6 +233,8 @@ def configure(parser):
     parser.add_argument("tex", help="relative LaTeX source path")
     parser.add_argument("csv", help="relative results CSV path")
     parser.add_argument("--percent", action="store_true", help="scale CSV fractions by 100")
+    parser.add_argument("--best", action="append", default=[], metavar="METRIC=min|max",
+                        help="rank CSV means and flag incorrectly bolded values")
     parser.add_argument("--format", choices=["text", "json", "github"], default="text")
 
 
@@ -138,7 +244,7 @@ def escape(text):
 
 def check(args):
     try:
-        entries = compare(read_file(args.tex), read_file(args.csv), args.percent)
+        entries = compare(read_file(args.tex), read_file(args.csv), args.percent, getattr(args, "best", ()))
     except (OSError, ValueError, csv.Error) as exc:
         print("Input error " + ascii(str(exc)), file=sys.stderr)
         return 2
@@ -147,6 +253,10 @@ def check(args):
         print(json.dumps(dict(tex=args.tex, csv=args.csv, cells=entries)))
     else:
         print(f"{len(entries)} cells checked, {len(issues)} to review")
+        winners = [e for e in entries if e.get("best")]
+        for e in winners[:25]:
+            label = " ".join(f"{e['metric']} ({e['direction']}) {e['row']}".split())
+            print(f"Best in table {e['table']}: {label[:250]}")
         for e in issues[:50]:
             msg = (f"{e['status']} table {e['table']} {e['row']} / {e['metric']} "
                    f"prints {e['printed']}, {args.csv}:{e['csv_line'] or '?'} "

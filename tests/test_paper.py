@@ -39,7 +39,7 @@ def test_ambiguous_csv(data):
         compare(TEX, data)
 
 
-@pytest.mark.parametrize("source", ["", TEX.replace("lrr", "p{4cm}rr"), TEX.replace("lrr", "lr"),
+@pytest.mark.parametrize("source", ["", TEX.replace("lrr", "Qrr"), TEX.replace("lrr", "lr"),
                                     TEX.replace("Ours", "BASE"), TEX[:-12]])
 def test_invalid_table(source):
     with pytest.raises(ValueError):
@@ -120,3 +120,68 @@ def test_manual_publication_separates_build_and_oidc():
     assert publish["needs"] == "verify" and publish["environment"] == "pypi"
     assert publish["permissions"] == {"id-token": "write"}
     assert all("run" not in step for step in publish["steps"])
+
+
+GROUPED = (DEMO / "grouped.tex").read_text()
+VALUES = (DEMO / "grouped.csv").read_text()
+
+
+def test_grouped_header_mean_std_rank_and_rerun():
+    cells = compare(GROUPED, VALUES)
+    assert all(c["status"] == "MATCH" for c in cells)
+    assert [c["best"] for c in cells] == [False, True, True, False]
+    assert cells[2]["line"] == 8 and cells[2]["metric"] == "test/accuracy"
+    diff = compare(GROUPED, (DEMO / "grouped-rerun.csv").read_text())
+    assert [c["status"] for c in diff] == ["MATCH", "MATCH", "MISMATCH", "MATCH"]
+    assert diff[0]["best"] and not diff[2]["best"]
+    assert compare(GROUPED, VALUES.replace("0.2,", "0.4,"))[2]["status"] == "MISMATCH"
+    assert compare(GROUPED, VALUES.replace("0.2,", "-0.4,"))[2]["status"] == "UNRESOLVED"
+
+
+def test_ranks_are_explicit_and_ties_keep_all_winners():
+    assert all("best" not in c for c in compare(TEX, CSV))
+    cells = compare(TEX, CSV, directions=["accuracy=min"])
+    assert cells[2]["status"] == "WRONG_BOLD"
+    tied = compare(TEX, CSV.replace("83", "80"), directions=["accuracy=max"])
+    assert tied[0]["best"] and tied[2]["best"]
+    partial = compare(TEX, CSV.replace("83", "NA"), directions=["accuracy=max"])
+    assert partial[0]["best"] is None and partial[2]["best"] is None
+    with pytest.raises(ValueError):
+        compare(GROUPED, VALUES, directions=["test/accuracy=min"])
+    with pytest.raises(ValueError):
+        compare(TEX, CSV, directions=["absent=min"])
+
+
+def test_unsupported_headers_do_not_gain_a_pass():
+    for bad in [GROUPED.replace("{2}{c}", "{3}{c}"), GROUPED.replace("Latency", "Accuracy")]:
+        with pytest.raises(ValueError):
+            compare(bad, VALUES)
+    with pytest.raises(ValueError):
+        compare(GROUPED, VALUES.replace("Model,", "Model,Test/Accuracy,")
+                .replace("Base,", "Base,81,").replace("Ours,", "Ours,83,"))
+
+
+def test_longtable_repeated_header_and_precision():
+    tex = r"""\begin{longtable}{lr}
+\caption{Times}\label{tab:times}\\
+Model & FPS \\
+\endfirsthead
+Model & FPS \\
+\endhead
+\bottomrule
+\endlastfoot
+A & 15.525 \\
+B & 1,250 \\
+\end{longtable}"""
+    data = "Name,FPS\nA,15.524966030031266\nB,1250\n"
+    assert [(c["status"], c["line"]) for c in compare(tex, data)] == [("MATCH", 9), ("MATCH", 10)]
+    with pytest.raises(ValueError):
+        compare(tex.replace("FPS", "Rate", 1), data)
+
+
+def test_inline_uncertainty_and_units():
+    tex = TEX.replace("80.0", r"80.0 $\pm$ 0.4")
+    data = CSV.replace("80,", "0.8±0.004,").replace("78.2", "0.782")
+    assert compare(tex, data, percent=True)[0]["status"] == "MATCH"
+    assert compare(tex, CSV)[0]["status"] == "UNRESOLVED"
+    assert compare(tex, CSV.replace("80,", "80+/-0.3,"))[0]["status"] == "MISMATCH"
