@@ -1,16 +1,34 @@
 # ResearchAuditKit
 
-**简体中文** | [返回英文版](README.md)
+**重跑实验改了一个 CSV，论文里哪些地方需要复核？**
 
-**研究文件发生变化时，立即查看哪些研究声明需要重新复核。**
-
-明确列出结果文件，将它们与自己填写的声明关联；文件变化或缺失时，查看需要复核的声明及追溯路径。全部在本地运行，无需执行项目代码、上传文件、调用模型或使用显卡。
+你标明每条结论依赖哪些文件。ResearchAuditKit 在本地检查文件是否变化或缺失，并沿着这些关系列出待复核的原文。无需上传数据、调用模型或执行实验代码。
 
 **实验性项目 · 候选版本 0.1.0rc4 · GitHub 预发布 · 暂无稳定版本**
 
 [![持续集成](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml)
 [![支持的 Python 版本](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![许可证](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+## 直接试用
+
+在仓库根目录运行，需 Python 3.10+，无需安装依赖。示例在临时目录中将准确率从 83% 改为 81%，基线仍为 80%。摘要和表 2 共用一份结果，表 3 单独引用耗时数据。
+
+```bash
+python -ISB examples/evidence_graph_demo/paper.py
+```
+
+```text
+Baseline: PASS  |  After rerun: FAIL
+scores.csv  IDENTITY_MISMATCH
+timing.csv  MECHANICALLY_VERIFIED
+REVIEW  Abstract: We gain 3 percentage points.
+REVIEW  Table 2: Our accuracy is 83%.
+```
+
+示例中的原文和关联由作者[显式填写](examples/evidence_graph_demo/paper.py)。工具只检查文件内容是否匹配，不解析论文，也不判定结论真伪。
+
+[接入自己的项目](docs/evidence_onboarding.md) · [在 CI 中检查](docs/evidence_check.md) · [查看完整报告示例](examples/evidence_graph_demo/expected_guided_report.md)
 
 ## 安装
 
@@ -85,6 +103,8 @@ test "$RAK_BLOCKER_CODE" -eq 2
 
 `rak audit` 清点本地文件，执行机械检查，并读取可选的 `.rak/policy.yaml` 策略。检查通过不代表科学结论正确，也不是可复现性认证。详见[审计快速入门](docs/quickstart.md)。
 
+默认的 `--fail-on release-blocker` 策略下，警告的退出码为 0；使用 `--fail-on warning` 可让警告也阻止持续集成通过。`ABSTAIN`（弃权）、`UNRESOLVED`（未解决）和 `RELEASE_BLOCKER`（发布阻断）的退出码始终为 2。详见[审计命令约定](docs/audit_command.md)与[分步入门](docs/quickstart.md)。
+
 ## 研究代码发布流程
 
 审计 → 冻结 → 校验 → 按策略判定。
@@ -101,25 +121,6 @@ AUDIT → FREEZE → VERIFY → GATE
 | 策略判定 | `rak gate ...` | 按用户声明的策略评估用户声明的指标。 |
 
 各阶段读取的证据、生成的记录及能力边界，见[工作流程指南](docs/research_release_workflow.md)。
-
-## 重放完整审计示例
-
-下面的命令依次检查当前源码工作目录、正常示例、警告示例，以及故意设置的发布阻断示例，不会把审计输出写进被检查的仓库。
-
-```bash
-python -m pip install -e .
-rak --version
-rak audit .
-rak audit examples/audit_demo/pass_repo
-rak audit examples/audit_demo/warning_repo
-set +e
-rak audit examples/audit_demo/blocker_repo
-RAK_BLOCKER_CODE=$?
-set -e
-test "$RAK_BLOCKER_CODE" -eq 2
-```
-
-默认的 `--fail-on release-blocker` 策略下，警告的退出码为 0；使用 `--fail-on warning` 可让警告也阻止持续集成通过。`ABSTAIN`（弃权）、`UNRESOLVED`（未解决）和 `RELEASE_BLOCKER`（发布阻断）的退出码始终为 2。详见[审计命令约定](docs/audit_command.md)与[分步入门](docs/quickstart.md)。
 
 ## 项目策略
 
