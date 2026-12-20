@@ -26,7 +26,7 @@ fractions to multiply by 100. Explicit percent signs retain their scale.
 | 2 | Missing metric, ambiguous input or incomplete comparison. Inspect JSON for any additional differences. |
 
 No TeX execution or file discovery. Includes, conditionals, custom macros,
-multirow cells, confidence intervals and arbitrary TeX syntax are outside
+multirow metric cells, confidence intervals and arbitrary TeX syntax are outside
 scope. Give the checker a separate literal table file when needed. Additional
 CSV rows and columns are ignored. Limit each file to 2 MB and the report to
 10,000 cells. Each field may have up to 512 characters and each table up to 256 columns. Checks do not determine the provenance of a run.
@@ -59,6 +59,18 @@ on line 8 and moves the best accuracy from Ours to Base.
   Bold is optional. Rankings do not test significance.
 - Numeric commas in groups of three are interpreted as thousands separators.
   Use decimal points. Give CSV entries with thousands separators proper CSV quotes.
+
+## Grouped rows and deeper headers
+
+Use up to four literal header rows. Give each vertical span its empty placeholders
+on the following lines. A leading body `\multirow` combines the group and model
+into a CSV row key such as `A/Base`. Each group must cover exactly the declared
+rows. Repeated column layouts such as `*{2}{r}`, stacked labels, and simple
+`tabularx` and `tabular*` layouts are supported. The parser rejects overlapping
+spans, duplicate keys and horizontally merged result cells. It cannot expand
+user-defined macros. Inspect JSON before adopting any new table layout.
+
+See [public paired checks](validation.md) for replay instructions and failures.
 
 ## Testing on external tables
 
@@ -95,7 +107,7 @@ unresolved cells with line numbers. Leave the files untouched.”
 ## GitHub pull requests
 
 Copy this into .github/workflows/paper.yml in the paper repository. Replace
-REVIEWED_SHA with a full reviewed ResearchAuditKit commit containing paper-action.
+REVIEWED_SHA with a full reviewed RerunLint commit containing paper-action.
 Use a hosted Linux runner with Python 3.10+. The check annotates discrepancies
 in the workflow and fails on incomplete coverage. GitHub controls which
 annotations appear inline on changed lines.
@@ -112,7 +124,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: ernestoleo777-dotcom/ResearchAuditKit/paper-action@REVIEWED_SHA
+      - uses: ernestoleo777-dotcom/RerunLint/paper-action@REVIEWED_SHA
         with:
           tex: main.tex
           csv: results.csv
@@ -131,7 +143,7 @@ Only check files intended for that audience.
 The manual publish-pypi.yml workflow requires the main branch and the exact
 reviewed commit. Before the first authorized upload, configure a protected
 GitHub environment named pypi and a [pending PyPI publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
-for research-audit-kit, owner ernestoleo777-dotcom, repository ResearchAuditKit,
+for research-audit-kit, owner ernestoleo777-dotcom, repository RerunLint,
 workflow publish-pypi.yml and environment pypi. No API token is needed.
 Verify the build summary before approving deployment. Only after publication,
 the pinned install command is `python -m pip install research-audit-kit==0.1.0rc5`.

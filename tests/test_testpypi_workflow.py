@@ -10,7 +10,7 @@ ROOT = Path(__file__).parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "publish-testpypi.yml"
 
 EXPECTED = {
-    "EXPECTED_REPOSITORY": "ernestoleo777-dotcom/ResearchAuditKit",
+    "EXPECTED_REPOSITORY": "ernestoleo777-dotcom/RerunLint",
     "EXPECTED_TAG": "v0.1.0-rc.1",
     "EXPECTED_COMMIT": "9ae2bfeead9cbf4c6779011b601666ffc0cff833",
     "EXPECTED_WHEEL": "research_audit_kit-0.1.0rc1-py3-none-any.whl",

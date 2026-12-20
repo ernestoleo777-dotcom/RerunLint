@@ -10,9 +10,15 @@ import sys
 from decimal import Context, Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-START = re.compile(r"\\begin\{(tabular|longtable)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
+START = re.compile(
+    r"\\begin\{(tabular\*|tabularx|tabular|longtable)\}\s*(?:\[[tbc]?\]\s*)?"
+    r"(\{(?:\\(?:textwidth|linewidth|columnwidth))\}\s*)?\{((?:[^{}]|\{[^{}]*\})*)\}"
+)
 NUMBER = re.compile(r"([+-]?(?:\d{1,16}(?:\.\d{1,25})?|\.\d{1,25}))(?:\\?%)?")
-RULE = re.compile(r"\\(?:toprule|midrule|bottomrule|hline)\b|\\cmidrule(?:\([lr]+\))?\{\d+-\d+\}")
+RULE = re.compile(
+    r"\\(?:toprule|midrule|bottomrule|hline|addlinespace)\b(?:\[[\d.]+(?:pt|em)\])?"
+    r"|\\(?:cmidrule|cline)(?:\([lr]+\))?\{\d+-\d+\}|\\noalign\{\}"
+)
 STYLE = re.compile(r"\\(?:textbf|mathbf|textit|underline|emph)\{(.*)\}")
 
 
@@ -54,9 +60,15 @@ def index_csv(text):
 
 def plain(cell):
     """Remove only whole-cell display wrappers."""
-    cell = cell.strip()
+    cell = cell.strip().replace(r"\ensuremath{-}", "-")
+    cell = re.sub(r"^\\(?:cellcolor|rowcolor)(?:\[HTML\])?\{[\w!.-]+\}\s*", "", cell)
+    stacked = re.fullmatch(r"\\(?:makecell|shortstack)(?:\[[lcr]\])?\{(.*)\}", cell, re.S)
+    if stacked:
+        cell = " ".join(stacked[1].split(r"\\"))
     for _ in range(6):
         if len(cell) > 1 and cell.startswith("$") and cell.endswith("$"):
+            cell = cell[1:-1].strip()
+        elif re.fullmatch(r"\{[^{}]*\}", cell):
             cell = cell[1:-1].strip()
         elif (style := STYLE.fullmatch(cell)):
             cell = style[1].strip()
@@ -89,41 +101,101 @@ def measurement(text, scale=False):
 
 
 def rows(body, offset):
-    start = 0
-    for match in re.finditer(r"\\\\(?:\[[^\]\n]{1,32}\])?|\Z", body):
-        part = RULE.sub(lambda m: " " * len(m[0]), body[start:match.start()])
-        if part.strip():
-            fields = [c.strip() for c in re.split(r"(?<!\\)&", part)]
-            if any(len(c) > 512 for c in fields):
-                raise ValueError("Cell too long")
-            yield offset + start + len(part) - len(part.lstrip()), fields
-        start = match.end()
+    """Split at top-level delimiters, retaining line offsets and stacked labels."""
+    body = RULE.sub(lambda m: " " * len(m[0]), body)
+    fields = []
+    start = row_start = depth = 0
+    for token in re.finditer(r"\\\\(?:\[[^\]\n]{1,32}\])?|\\[&{}]|[&{}]|\Z", body):
+        symbol = token[0]
+        if symbol == "{":
+            depth += 1
+        elif symbol == "}":
+            depth -= 1
+        if depth < 0 or depth > 32:
+            raise ValueError("Invalid brace nesting")
+        if depth or (symbol and symbol != "&" and not symbol.startswith(r"\\")):
+            continue
+        cell = body[start:token.start()].strip()
+        if len(cell) > 512 or len(fields) >= 256:
+            raise ValueError("Oversize cell or row")
+        fields.append(cell)
+        start = token.end()
+        if symbol != "&":
+            part = body[row_start:token.start()]
+            if part.strip():
+                yield offset + row_start + len(part) - len(part.lstrip()), fields
+            row_start = start
+            fields = []
+    if depth:
+        raise ValueError("Unclosed cell group")
+
+
+SPAN = re.compile(r"\\(multicolumn|multirow)\s*\{(\d{1,3})\}\s*(?:\[\d+\])?\{[^{}]*\}\s*\{(.*)\}", re.S)
+
+
+def span(cell):
+    """Return a horizontal span, vertical span and literal label."""
+    cell = re.sub(r"^\\(?:rowcolor|cellcolor)(?:\[HTML\])?\{[\w!.-]+\}\s*", "", cell)
+    match = SPAN.fullmatch(cell)
+    if not match:
+        if cell.startswith((r"\multirow", r"\multicolumn")):
+            raise ValueError("Unsupported span")
+        return 1, 1, plain(cell)
+    count = int(match[2])
+    if count == 1 and match[1] == "multicolumn" and match[3].startswith(r"\multirow"):
+        inner = SPAN.fullmatch(match[3])
+        if inner and inner[1] == "multirow":
+            match, count = inner, int(inner[2])
+    if not 1 <= count <= 256 or r"\multi" in match[3]:
+        raise ValueError("Unsupported span size or nesting")
+    if match[1] == "multirow":
+        return 1, count, plain(match[3])
+    return count, 1, plain(match[3])
 
 
 def header(iterator, width):
-    _, first = next(iterator, (0, []))
-    if any(r"\multicolumn" in c for c in first):
-        groups = []
-        for cell in first:
-            span = re.fullmatch(r"\\multicolumn\{(\d{1,3})\}\{[|lcr ]+\}\{([^{}]*)\}", cell)
-            if span:
-                if not 1 <= int(span[1]) <= width:
-                    raise ValueError("Invalid header span")
-                groups.extend([plain(span[2])] * int(span[1]))
-            else:
-                groups.append(cell)
-            if len(groups) > width:
-                raise ValueError("Invalid header width")
-        _, second = next(iterator, (0, []))
-        if len(groups) != width or len(second) != width:
-            raise ValueError("Expected a second header row")
-        first = [a + "/" + plain(b) if a and b else a or plain(b)
-                 for a, b in zip(groups, second)]
-    if len(first) != width:
-        raise ValueError("Invalid column count")
+    # Spanning rows consume explicit empty placeholders in the next header.
+    labels = [[] for _ in range(width)]
+    occupied = [0] * width
+    depth = 1
+    level = 0
+    while level < depth:
+        _, fields = next(iterator, (None, []))
+        col = 0
+        for field in fields:
+            across, down, label = span(field)
+            if col + across > width:
+                raise ValueError("Invalid header span")
+            if occupied[col] > level:
+                if label or across != 1 or down != 1:
+                    raise ValueError("Overlapping row span")
+                col += 1
+                continue
+            if level and col and measurement(label):
+                # A numeric second header is valid only under a group.
+                if not labels[col]:
+                    raise ValueError("Ambiguous numeric header")
+            if down > 1:
+                occupied[col] = level + down
+                depth = max(depth, level + down)
+            if across > 1:
+                depth = max(depth, level + 2)
+            if depth > 4:
+                raise ValueError("Header exceeds four levels")
+            for i in range(col, col + across):
+                if i != col and occupied[i] > level:
+                    raise ValueError("Overlapping column span")
+                if label:
+                    labels[i].append(label)
+            col += across
+        if col != width:
+            raise ValueError("Invalid header width")
+        if level and plain(fields[0]) and labels[0][:-1]:
+            raise ValueError("Ambiguous first column")
+        level += 1
     metrics = {}
-    for field in first[1:]:
-        label = plain(field)
+    for parts in labels[1:]:
+        label = "/".join(parts)
         arrow = re.search(r"\s*\$?(\\uparrow|\\downarrow|↑|↓)\$?$", label)
         name = key(plain(label[:arrow.start()] if arrow else label))
         if not name or name in metrics:
@@ -132,23 +204,77 @@ def header(iterator, width):
     return metrics
 
 
+def layout(spec):
+    """Count a bounded subset of alignment tokens, without expanding macros."""
+    spec = re.sub(r"[@!]\{[^{}]*\}|[|\s]", "", spec)
+    spec = re.sub(r"[pmb]\{(?:\d+(?:\.\d+)?|\.\d+)(?:cm|mm|pt|in|\\linewidth|\\textwidth)\}", "l", spec)
+    width = 0
+    while width < 256 and spec:
+        token = re.match(r"[lcrXS]+|\*\{(\d{1,3})\}\{([lcrXS]+)\}", spec)
+        if not token or token[1] and int(token[1]) == 0:
+            raise ValueError("Unsupported column specification")
+        width += int(token[1]) * len(token[2]) if token[1] else len(token[0])
+        spec = spec[token.end():]
+    if spec or not 2 <= width <= 256:
+        raise ValueError("Invalid column count")
+    return width
+
+
+def body_rows(iterator, width, metrics):
+    """Support a leading multirow group followed by a literal row key."""
+    remaining = 0
+    grouped = None
+    for pos, cells in iterator:
+        if len(cells) != width:
+            raise ValueError("Invalid body width")
+        for j, field in enumerate(cells):
+            if field.startswith(r"\multicolumn"):
+                wrapper = SPAN.fullmatch(field)
+                if not wrapper or wrapper[2] != "1":
+                    raise ValueError("Merged body cells are ambiguous")
+                cells[j] = wrapper[3]
+            if j and cells[j].startswith(r"\multirow"):
+                raise ValueError("Only the row key can span body rows")
+        if grouped is None:
+            grouped = cells[0].startswith(r"\multirow")
+            if grouped:
+                if width < 3:
+                    raise ValueError("Grouped rows require a key and a metric")
+                metrics = dict(list(metrics.items())[1:])
+        if grouped:
+            if not remaining:
+                _, remaining, group = span(cells[0])
+                if not group or not cells[0].startswith(r"\multirow"):
+                    raise ValueError("Expected a row group")
+            elif cells[0]:
+                raise ValueError("Overlapping row group")
+            if not plain(cells[1]) or cells[1].startswith(r"\multi"):
+                raise ValueError("Missing row key")
+            cells = [group + "/" + plain(cells[1]), *cells[2:]]
+            remaining -= 1
+        elif cells[0].startswith(r"\multirow"):
+            raise ValueError("Ambiguous row group")
+        yield pos, cells, metrics
+    if remaining:
+        raise ValueError("Incomplete row group")
+
+
 def table_rows(tex):
     tex = re.sub(r"(?<!\\)%[^\n]*", lambda m: " " * len(m[0]), tex)
     tables = list(START.finditer(tex))
-    if (not tables or len(tables) != len(re.findall(r"\\begin\{(?:tabular|longtable)\}", tex))
-            or len(tables) != len(re.findall(r"\\end\{(?:tabular|longtable)\}", tex))
-            or re.search(r"\\(?:begin\{(?:tabular\*|tabularx|verbatim)\}|verb\b)", tex)):
+    if (not tables or len(tables) != len(re.findall(r"\\begin\{(?:tabular\*?|tabularx|longtable)\}", tex))
+            or len(tables) != len(re.findall(r"\\end\{(?:tabular\*?|tabularx|longtable)\}", tex))
+            or re.search(r"\\(?:begin\{(?:verbatim)\}|verb\b)", tex)):
         raise ValueError("Expected literal tabular or longtable blocks")
     previous = 0
     line = 1
     for number, table in enumerate(tables, 1):
         end = tex.find(r"\end{" + table[1] + "}", table.end())
-        if end < 0 or table.start() < previous:
+        if end < 0 or table.start() < previous or r"\begin{tabular" in tex[table.end():end]:
             raise ValueError("Unbalanced or nested tables")
-        columns = re.sub(r"@\{\}|[| ]", "", table[2])
-        columns = re.sub(r"p\{[0-9.]+(?:cm|mm|pt|in)\}", "l", columns)
-        if not re.fullmatch("[lcr]{2,256}", columns):
-            raise ValueError("Unsupported column specification")
+        if (table[1] in ("tabular*", "tabularx")) != bool(table[2]):
+            raise ValueError("Unexpected width argument")
+        width = layout(table[3])
         body = tex[table.end():end]
         if table[1] == "longtable" and r"\endfirsthead" in body:
             first, rest = body.split(r"\endfirsthead", 1)
@@ -156,20 +282,20 @@ def table_rows(tex):
             if (not marker or r"\endhead" not in rest or
                     "&" in rest.split(r"\endhead", 1)[1].split(r"\endlastfoot", 1)[0]):
                 raise ValueError("Unsupported repeated header")
-            first = re.sub(r"^\s*\\caption\{[^{}]*\}(?:\\label\{[^{}]*\})?\s*\\\\",
+            first = re.sub(r"^\s*\\caption\{[^{}]*\}(?:\\label\{[^{}]*\})?\s*(?:\\\\|\\tabularnewline)",
                            lambda m: " " * len(m[0]), first)
             repeated = rest.split(r"\endhead", 1)[0]
             if list(c for _, c in rows(first, 0)) != list(c for _, c in rows(repeated, 0)):
                 raise ValueError("Repeated header differs")
             body = first + " " * (len(body) - len(first) - len(data)) + data
         iterator = rows(body, table.end())
-        metrics = header(iterator, len(columns))
+        metrics = header(iterator, width)
         seen = set()
-        for pos, cells in iterator:
+        for pos, cells, metrics in body_rows(iterator, width, metrics):
             line += tex.count("\n", previous, pos)
             previous = pos
             name = key(plain(cells[0]))
-            if len(cells) != len(columns) or not name or name in seen:
+            if not name or name in seen:
                 raise ValueError(f"Unsupported or duplicate row at line {line}")
             seen.add(name)
             yield number, line, cells, metrics

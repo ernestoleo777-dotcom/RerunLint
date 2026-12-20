@@ -1,4 +1,4 @@
-name: ResearchAuditKit paper review
+name: RerunLint paper review
 description: Annotate LaTeX table discrepancies and optionally report linked claims
 inputs:
   tex:

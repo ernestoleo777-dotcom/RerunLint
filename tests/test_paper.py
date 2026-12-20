@@ -185,3 +185,51 @@ def test_inline_uncertainty_and_units():
     assert compare(tex, data, percent=True)[0]["status"] == "MATCH"
     assert compare(tex, CSV)[0]["status"] == "UNRESOLVED"
     assert compare(tex, CSV.replace("80,", "80+/-0.3,"))[0]["status"] == "MISMATCH"
+
+
+def test_stacked_headers_and_composite_row_ids():
+    tex = r"""\begin{tabular*}{\linewidth}{ll*{2}{r}}
+\multirow{2}{*}{Dataset} & \multirow{2}{*}{Model} & \multicolumn{2}{c}{\textbf{Eval}} \\
+\cline{3-4}
+ & & \makecell{Top\\one} & F1 \\
+\multirow{2}{*}{A} & Base & {0.4} & 0.7 \\
+ & Ours & 0.6 & 0.8 \\
+\end{tabular*}"""
+    data = "row,Eval/Top one,Eval/F1\nA/Base,0.4,0.7\nA/Ours,0.6,0.86\n"
+    cells = compare(tex, data)
+    assert [(c["row"], c["metric"], c["line"]) for c in cells if c["status"] != "MATCH"] == [
+        ("A/Ours", "eval/f1", 6)]
+    assert len(cells) == 4
+    for bad in [tex.replace(" & Ours", " B & Ours"), tex.replace("{2}{*}{A}", "{3}{*}{A}"),
+                tex.replace("*{2}", "*{999}"), tex.replace(" & &", " & Missing &")]:
+        with pytest.raises(ValueError):
+            compare(bad, data)
+
+
+def test_span_one_is_not_a_second_header():
+    source = TEX.replace("Accuracy", r"\multicolumn{1}{c}{\textbf{Accuracy}}")
+    assert len(compare(source, CSV)) == 4
+    with pytest.raises(ValueError):
+        compare(source.replace("80.0", r"\multicolumn{2}{l}{80.0}"), CSV)
+
+
+def test_pandoc_longtable_negative_and_unresolved_count():
+    tex = r"""\begin{longtable}[]{@{}lll@{}}
+\caption{Example.}\tabularnewline
+\toprule\noalign{}
+Model & Effect & n \\
+\endfirsthead
+Model & Effect & n \\
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A & \ensuremath{-}0.32 & 4/5 \\
+\end{longtable}"""
+    cells = compare(tex, "id,effect,n\nA,-0.32,4/5\n")
+    assert [c["status"] for c in cells] == ["MATCH", "UNRESOLVED"]
+
+
+def test_x_columns_and_literal_escaped_ampersand():
+    tex = TEX.replace("{tabular}", "{tabularx}").replace("{lrr}", r"{\textwidth}{Xrr}")
+    tex = tex.replace("Base", r"A\&B")
+    assert all(c["status"] == "MATCH" for c in compare(tex, CSV.replace("Base", r"A\&B")))

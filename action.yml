@@ -1,4 +1,4 @@
-name: ResearchAuditKit repository audit
+name: RerunLint repository audit
 description: Run a local mechanical release audit without executing target repository code.
 author: ResearchAuditKit contributors
 

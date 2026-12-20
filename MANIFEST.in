@@ -56,3 +56,5 @@ recursive-include examples/paper *.tex *.csv
 recursive-include paper-action *.py *.yml
 include docs/paper-review.gif
 include tools/table_coverage.py
+include tools/paired_papers.py
+include docs/validation.md
