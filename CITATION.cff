@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If this software is useful, cite the software repository. No associated paper or DOI is claimed."
-title: ResearchAuditKit
+title: RerunLint
 type: software
 version: 0.1.0rc5
 date-released: 2026-12-20

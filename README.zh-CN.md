@@ -1,4 +1,4 @@
-# ResearchAuditKit
+# RerunLint
 
 [English](README.md) | 简体中文
 
@@ -10,9 +10,13 @@
 
 [重放示例、检查均值与标准差、识别最优值](docs/paper.md) · [示例表格](examples/paper/grouped.tex)
 
+[真实论文复验与已知局限](docs/validation.md) · [GitHub Action 和 Skill](docs/paper.md)
+
+原 ResearchAuditKit 已更名为 RerunLint。命令仍为 `rak`，Python 包名不变。已有工作流请把 Action 地址改为 `ernestoleo777-dotcom/RerunLint`，保留固定的提交哈希。
+
 **实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
 
-[![持续集成](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml)
+[![持续集成](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
 [![支持的 Python 版本](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![许可证](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -55,7 +59,7 @@ REVIEW  Table 2: Our accuracy is 83%.
 
 ## 安装
 
-从当前源码目录安装 RC5。请到 [GitHub 发布页面](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases) 核实已发布的版本。RC4 不含表格检查功能。尚未通过 PyPI 或 TestPyPI 分发。
+从当前源码目录安装 RC5。请到 [GitHub 发布页面](https://github.com/ernestoleo777-dotcom/RerunLint/releases) 核实已发布的版本。RC4 不含表格检查功能。尚未通过 PyPI 或 TestPyPI 分发。
 
 ```bash
 python -m pip install .
@@ -172,7 +176,7 @@ rak audit . --format json --output audit-result.json
 环境准备依赖官方自动化组件和软件包基础设施；审计本身仍在本地进行，不上传仓库内容。确认第四个候选预发布版本存在后，使用对应的明确版本：
 
 ```yaml
-- uses: ernestoleo777-dotcom/ResearchAuditKit@v0.1.0-rc.4
+- uses: ernestoleo777-dotcom/RerunLint@v0.1.0-rc.4
   with:
     path: .
     fail-on: release-blocker
@@ -207,7 +211,7 @@ rak claims evaluate --claims CSV --evidence CSV --out DIR
 
 [CoordCap](https://github.com/ernestoleo777-dotcom/CoordCap) 是目前首个、也是唯一经过核实的公开使用项目。它是维护者自己的项目，不能视为独立外部采用。
 
-在该项目的[集成合并提交](https://github.com/ernestoleo777-dotcom/CoordCap/commit/14cef46b3813e20ee26266faebb72a72aad7ac76)中，第三个候选版本的[自动化组件](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/tag/v0.1.0-rc.3)固定到[不可变的发布提交](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/commit/72ee132038a36d8678da11e86d3b953726a5e9a7)，使用已提交的 `.rak/policy.yaml` 运行 `rak audit`，仅作为仓库完整性的机械预检查。
+在该项目的[集成合并提交](https://github.com/ernestoleo777-dotcom/CoordCap/commit/14cef46b3813e20ee26266faebb72a72aad7ac76)中，第三个候选版本的[自动化组件](https://github.com/ernestoleo777-dotcom/RerunLint/releases/tag/v0.1.0-rc.3)固定到[不可变的发布提交](https://github.com/ernestoleo777-dotcom/RerunLint/commit/72ee132038a36d8678da11e86d3b953726a5e9a7)，使用已提交的 `.rak/policy.yaml` 运行 `rak audit`，仅作为仓库完整性的机械预检查。
 
 该项目[公开主分支上的成功运行记录](https://github.com/ernestoleo777-dotcom/CoordCap/actions/runs/33190211004)显示总体检查通过，并生成了 GitHub 任务摘要。详见[公开集成说明](docs/public_integrations.md)。
 

@@ -1,4 +1,4 @@
-# ResearchAuditKit
+# RerunLint
 
 English | [简体中文](README.zh-CN.md)
 
@@ -12,9 +12,14 @@ data upload or TeX compiler.
 
 [Replay the demo, check mean ± SD and rank results](docs/paper.md) · [Example table](examples/paper/grouped.tex)
 
+[Real paper checks and limitations](docs/validation.md) · [GitHub Action and agent skills](docs/paper.md)
+
+Previously ResearchAuditKit. Keep the `rak` command and Python package.
+Update existing Action references to `ernestoleo777-dotcom/RerunLint` and retain your pinned SHA.
+
 **Experimental — release candidate v0.1.0rc5 — GitHub prerelease — no stable release**
 
-[![CI](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml)
+[![CI](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -64,7 +69,7 @@ PASS and FAIL refer to file checks. You decide whether the science still holds.
 ## Install
 
 Install RC5 from the reviewed source checkout. Check the
-[GitHub Releases page](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases)
+[GitHub Releases page](https://github.com/ernestoleo777-dotcom/RerunLint/releases)
 for published builds. RC4 lacks the paper command. This project is
 not distributed through PyPI or TestPyPI.
 
@@ -186,7 +191,7 @@ remains local and uploads no repository content. After confirming the RC4
 prerelease exists, use the exact versioned ref:
 
 ```yaml
-- uses: ernestoleo777-dotcom/ResearchAuditKit@v0.1.0-rc.4
+- uses: ernestoleo777-dotcom/RerunLint@v0.1.0-rc.4
   with:
     path: .
     fail-on: release-blocker
@@ -225,11 +230,11 @@ These advanced commands require their documented inputs and are not guessed or a
 currently only verified public consumer. At its [consumer merge
 commit](https://github.com/ernestoleo777-dotcom/CoordCap/commit/14cef46b3813e20ee26266faebb72a72aad7ac76),
 this self-owned integration—not independent external adoption—pins the
-[v0.1.0-rc.3](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/tag/v0.1.0-rc.3)
+[v0.1.0-rc.3](https://github.com/ernestoleo777-dotcom/RerunLint/releases/tag/v0.1.0-rc.3)
 Action to its [immutable release
-commit](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/commit/72ee132038a36d8678da11e86d3b953726a5e9a7),
+commit](https://github.com/ernestoleo777-dotcom/RerunLint/commit/72ee132038a36d8678da11e86d3b953726a5e9a7),
 runs `rak audit` with the committed
-`.rak/policy.yaml`, and uses ResearchAuditKit only as a mechanical
+`.rak/policy.yaml`, and uses RerunLint only as a mechanical
 repository-integrity preflight. The [successful public-main
 run](https://github.com/ernestoleo777-dotcom/CoordCap/actions/runs/33190211004)
 reported aggregate `PASS` and rendered a GitHub Job Summary. See [public
@@ -252,7 +257,7 @@ integration evidence](docs/public_integrations.md).
 - [Security](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
 
-ResearchAuditKit is an experimental, consumer-driven engineering asset. Licensed under the Apache License, Version 2.0. It has no stable release and is not distributed through PyPI or TestPyPI. Reports may reveal local filenames and hashes; review generated files before sharing them.
+RerunLint is an experimental, consumer-driven engineering asset. Licensed under the Apache License, Version 2.0. It has no stable release and is not distributed through PyPI or TestPyPI. Reports may reveal local filenames and hashes; review generated files before sharing them.
 
 ## Evidence graph
 

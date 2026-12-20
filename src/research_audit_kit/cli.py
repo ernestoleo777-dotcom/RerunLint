@@ -291,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="rak",
         description=(
-            "Local-first release-engineering and integrity checks for ML research repositories."
+            "RerunLint checks LaTeX tables, evidence links and repository integrity locally."
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

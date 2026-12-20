@@ -10,7 +10,7 @@ Create a TestPyPI Pending Trusted Publisher with these exact values:
 | --- | --- |
 | Project name | `research-audit-kit` |
 | GitHub owner | `ernestoleo777-dotcom` |
-| Repository | `ResearchAuditKit` |
+| Repository | `RerunLint` |
 | Workflow filename | `publish-testpypi.yml` |
 | Environment | `testpypi` |
 

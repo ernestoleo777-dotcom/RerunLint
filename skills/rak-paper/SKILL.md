@@ -1,6 +1,6 @@
 ---
 name: rak-paper
-description: Compare LaTeX tabular results against an experiment CSV and identify manuscript cells to review after a rerun. 核对论文 LaTeX 表格与实验 CSV，定位需要复核的数值。
+description: Use RerunLint to compare LaTeX tabular results against an experiment CSV and identify manuscript cells to review after a rerun. 核对论文 LaTeX 表格与实验 CSV，定位需要复核的数值。
 ---
 
 Work from the project root. Identify the requested TeX and CSV files. If several
@@ -19,7 +19,7 @@ Match the first column by row name and other columns by metric header.
 Only use --percent when all bare CSV metrics are fractions and the table uses
 percentage points. Report ambiguous units before interpreting the comparison.
 
-For two-level grouped headers, check Group/Metric CSV names. For mean ± SD
+For grouped rows use Group/Model CSV keys. For grouped headers, check Group/Metric CSV names. For mean ± SD
 use one field or paired _mean and _std columns. Check the provenance of the
 spread before treating it as SD. Arrows rank unrounded means. Use --best
 Metric=min or Metric=max only if the direction is established. Preserve ties

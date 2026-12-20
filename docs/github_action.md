@@ -12,7 +12,7 @@ The Action is not listed in GitHub Marketplace.
   `actions/setup-python` Action;
 - installs only hash-locked PyYAML 6.0.3 into an isolated runner-temporary
   virtual environment;
-- loads ResearchAuditKit only from `github.action_path` under Python isolated
+- loads RerunLint only from `github.action_path` under Python isolated
   mode;
 - never installs target-project dependencies, metadata, or build hooks;
 - requests no token and uploads no source;
@@ -22,7 +22,7 @@ The Action is not listed in GitHub Marketplace.
 
 Action bootstrap requires GitHub Action and Python package infrastructure. Once
 bootstrap completes, `rak audit` performs repository analysis locally. No
-audited repository content is uploaded, no hosted ResearchAuditKit service is
+audited repository content is uploaded, no hosted RerunLint service is
 used, and target-project code is not executed.
 
 | Bootstrap material | Exact authority |
@@ -42,7 +42,7 @@ permissions:
 steps:
   # actions/checkout v5, pinned to an immutable commit
   - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-  - uses: ernestoleo777-dotcom/ResearchAuditKit@v0.1.0-rc.3
+  - uses: ernestoleo777-dotcom/RerunLint@v0.1.0-rc.3
     with:
       path: .
       fail-on: release-blocker

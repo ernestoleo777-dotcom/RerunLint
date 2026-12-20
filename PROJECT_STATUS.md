@@ -32,7 +32,7 @@ repository's GitHub Releases page. The RC5 target is `v0.1.0-rc.5` (`0.1.0rc5`);
 and assets there. RC3 remains a historical prerelease. The project has no stable release and is not distributed through PyPI,
 TestPyPI, or GitHub Marketplace.
 
-ResearchAuditKit supports mechanical, verifiable repository auditing, including:
+RerunLint supports mechanical, verifiable repository auditing, including:
 
 - repository integrity;
 - experiment isolation;
@@ -41,7 +41,7 @@ ResearchAuditKit supports mechanical, verifiable repository auditing, including:
 - immutable-or-auditable record workflows under declared local contracts;
 - deterministic validation.
 
-ResearchAuditKit does not claim to determine:
+RerunLint does not claim to determine:
 
 - scientific truth;
 - causal validity;

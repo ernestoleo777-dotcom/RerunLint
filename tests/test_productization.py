@@ -240,7 +240,7 @@ def test_ci_example_is_valid_yaml_and_uses_real_commands():
     steps = jobs["repository-audit"]["steps"]
     scripts = "\n".join(step.get("run", "") for step in steps)
     uses = [step.get("uses", "") for step in steps]
-    assert any(value.startswith("ernestoleo777-dotcom/ResearchAuditKit@") for value in uses)
+    assert any(value.startswith("ernestoleo777-dotcom/RerunLint@") for value in uses)
     assert "pip install" not in scripts
     assert "secrets." not in match["workflow"]
     for command in re.findall(r"\brak\s+([a-z][a-z-]*)", scripts):

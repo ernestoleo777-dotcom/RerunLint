@@ -19,9 +19,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit"
-Issues = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/issues"
-Documentation = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/blob/main/docs/paper.md"
+Homepage = "https://github.com/ernestoleo777-dotcom/RerunLint"
+Issues = "https://github.com/ernestoleo777-dotcom/RerunLint/issues"
+Documentation = "https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/paper.md"
 
 [project.optional-dependencies]
 dev = [

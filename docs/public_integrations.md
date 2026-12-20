@@ -22,8 +22,8 @@ STABLE_RELEASE = NONE
 | Owner relationship | `SELF_OWNED` |
 | Consumer commit | [`14cef46b3813e20ee26266faebb72a72aad7ac76`](https://github.com/ernestoleo777-dotcom/CoordCap/commit/14cef46b3813e20ee26266faebb72a72aad7ac76) |
 | Consumer tree | `643f3e07de53c33ac522ab1885e7b705b75d7e06` |
-| ResearchAuditKit version | [`v0.1.0-rc.3`](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/tag/v0.1.0-rc.3) |
-| Immutable Action commit | [`72ee132038a36d8678da11e86d3b953726a5e9a7`](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/commit/72ee132038a36d8678da11e86d3b953726a5e9a7) |
+| ResearchAuditKit version | [`v0.1.0-rc.3`](https://github.com/ernestoleo777-dotcom/RerunLint/releases/tag/v0.1.0-rc.3) |
+| Immutable Action commit | [`72ee132038a36d8678da11e86d3b953726a5e9a7`](https://github.com/ernestoleo777-dotcom/RerunLint/commit/72ee132038a36d8678da11e86d3b953726a5e9a7) |
 | Interface | `rak audit` |
 | Policy | `.rak/policy.yaml` |
 | Action inputs | `path: .`; `policy: .rak/policy.yaml`; `fail-on: release-blocker`; `output-format: json` |
@@ -53,7 +53,7 @@ declared mechanical preflight passed at the cited consumer commit.
 ## Historical integration lineage
 
 The same consumer previously used the [RC2 GitHub Release
-wheel](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/tag/v0.1.0-rc.2)
+wheel](https://github.com/ernestoleo777-dotcom/RerunLint/releases/tag/v0.1.0-rc.2)
 at commit
 [`719ee4e34aeb07357d097bb2bc0df1b80141e62a`](https://github.com/ernestoleo777-dotcom/CoordCap/commit/719ee4e34aeb07357d097bb2bc0df1b80141e62a).
 That workflow verified wheel SHA-256
