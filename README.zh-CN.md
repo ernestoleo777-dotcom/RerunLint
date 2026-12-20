@@ -6,13 +6,15 @@
 
 直接核对 LaTeX 表格与 CSV，定位到行号。还可以把摘要结论关联到结果文件，在 GitHub PR 中收到复核提示。全程本地检查，无需调用模型或编译论文。
 
+**[体验交互式网页](web/README.md)** · 改一个数字，跳到对应的 LaTeX 行，导出 JSON。文件留在浏览器本地。
+
 ![合成示例中准确率从 83.0 降到 80.5，第 8 行需要更新，最优模型变为 Base](docs/paper-review.gif)
 
 [重放示例、检查均值与标准差、识别最优值](docs/paper.md) · [示例表格](examples/paper/grouped.tex)
 
 [真实论文复验与已知局限](docs/validation.md) · [GitHub Action 和 Skill](docs/paper.md)
 
-安装 SciPy 后即可[复验两篇公开论文](docs/validation.md#replay)。PULLM 的 648 个单元格与汇总表全部一致，用已舍入的逐次实验记录重算却有 86 处差异、9 处未解析。
+安装 SciPy 后即可[复验三篇公开论文](docs/validation.md#replay)。PULLM 的 648 个单元格与汇总表全部一致，用已舍入的逐次实验记录重算却有 86 处差异、9 处未解析。
 
 ```bash
 python tools/paired_papers.py --fetch

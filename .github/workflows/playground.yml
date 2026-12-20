@@ -1,0 +1,28 @@
+name: Playground
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Build and compare browser reports with the CLI
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts
+          node build.mjs
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.51.0
+          python3 -m http.server 8391 --bind 127.0.0.1 --directory _site &
+          trap 'kill $!' EXIT
+          "$RUNNER_TEMP/browser/bin/python" smoke.py

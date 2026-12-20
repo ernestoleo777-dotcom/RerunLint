@@ -10,7 +10,7 @@ from tools import paired_papers as papers
 
 def test_manifest():
     inputs = papers.manifest()
-    assert len(inputs) == 24
+    assert len(inputs) == 26
     assert sum(p.name == "metrics.json" for p in inputs) == 20
     assert Path("pullm/paper/supplement.tex") in inputs
 
@@ -45,3 +45,12 @@ A & 0.45 \\
     assert cell["table"] == "tab:results"
     assert cell["line"] == 35
     assert "csv_line" not in cell
+
+
+def test_embedding_replay_rejects_duplicate_tasks(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/scores.csv").write_text(
+        "model,task,task_category,score\n" + "A,t1,Retrieval,0.1\n" * 2
+    )
+    with pytest.raises(ValueError, match="Duplicate model/task"):
+        list(papers.embeddings(tmp_path))

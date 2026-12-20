@@ -20,3 +20,6 @@ examples/**/out/
 *.temp
 user_data/
 
+
+web/node_modules/
+web/_site/

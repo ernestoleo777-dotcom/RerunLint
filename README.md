@@ -8,13 +8,15 @@ Compare tables with CSV results down to the source line. Link the abstract to
 its evidence and flag changes in a pull request. Runs locally without a model,
 data upload or TeX compiler.
 
+**[Try the interactive checker](web/README.md)** · Edit a stale result, jump to its TeX line and export JSON. Your files stay in the browser.
+
 ![Synthetic rerun changes accuracy from 83.0 to 80.5 on line 8 and makes Base the winner](docs/paper-review.gif)
 
 [Replay the demo, check mean ± SD and rank results](docs/paper.md) · [Example table](examples/paper/grouped.tex)
 
 [Real paper checks and limitations](docs/validation.md) · [GitHub Action and agent skills](docs/paper.md)
 
-[Replay two public papers](docs/validation.md#replay) with SciPy installed. All 648 PULLM cells agree with published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells.
+[Replay three public papers](docs/validation.md#replay) with SciPy installed. All 648 PULLM cells agree with published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells.
 
 ```bash
 python tools/paired_papers.py --fetch

@@ -58,3 +58,5 @@ include docs/paper-review.gif
 include tools/table_coverage.py
 include tools/paired_papers.py
 include docs/validation.md
+include tools/paired_papers.sha256
+include tools/embedding_models.json

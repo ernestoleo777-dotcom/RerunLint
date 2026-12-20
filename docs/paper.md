@@ -70,6 +70,13 @@ rows. Repeated column layouts such as `*{2}{r}`, stacked labels, and simple
 spans, duplicate keys and horizontally merged result cells. It cannot expand
 user-defined macros. Inspect JSON before adopting any new table layout.
 
+A full-width text \multicolumn heading adds a section prefix such as
+Hard/Base and starts a separate ranking group. Consecutive leading
+\multirow columns form keys such as Dataset/Task/Model. A shared
+score farther to the right stays unresolved. For a nested, single-column
+tabular used as a stacked label, join lines with spaces in the CSV.
+Multi-column inner tables remain unsupported.
+
 See [public paired checks](validation.md) for replay instructions and failures.
 
 ## Testing on external tables
