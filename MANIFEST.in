@@ -60,3 +60,5 @@ include tools/paired_papers.py
 include docs/validation.md
 include tools/paired_papers.sha256
 include tools/embedding_models.json
+include tools/paired_baseline.json
+include tools/pullm_case.json

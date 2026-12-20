@@ -9,6 +9,13 @@ Ours & \textbf{83.0} & 81.5 \\
 \bottomrule
 \end{tabular}`;
 const samples = {
+  pullm: [
+    String.raw`\begin{tabular}{lr}
+Model & AUC \\
+Naive & ${paperCase.printed} \\
+\end{tabular}`,
+    "Model,AUC\nNaive," + paperCase.summary.values.join("±"),
+  ],
   basic: [basic, "Model,Accuracy,F1\nBase,80.0,78.2\nOurs,81.0,81.5"],
   group: [
     String.raw`\begin{tabular}{lrr}
@@ -33,13 +40,16 @@ let cells = [],
   limit = 80;
 function clear(message) {
   cells = [];
-  $("summary").textContent = message;
+  label("summary", message);
   $("results").replaceChildren();
   $("save").disabled = $("issues").disabled = $("more").hidden = true;
 }
 function dirty() {
   revision++;
   $("example").value = "custom";
+  $("case").hidden = true;
+  $("openCase").hidden = false;
+  if (location.hash === "#pullm") history.replaceState(null, "", location.pathname + location.search);
   clear("Inputs changed · Run again to compare");
 }
 const editors = ["LaTeX table", "CSV results"].map((name, i) => {
@@ -55,14 +65,14 @@ const editors = ["LaTeX table", "CSV results"].map((name, i) => {
     const item = file.files[0];
     file.value = "";
     if (!item) return;
-    if (item.size > 2000000) return alert("Choose a file up to 2 MB.");
+    if (item.size > 2000000) return alert(t("Choose a file up to 2 MB."));
     try {
       area.value = new TextDecoder("utf-8", { fatal: true }).decode(
         await item.arrayBuffer(),
       );
       area.dispatchEvent(new Event("input"));
     } catch {
-      alert("Could not read this UTF-8 file.");
+      alert(t("Could not read this UTF-8 file."));
     }
   };
   area.oninput = () => {
@@ -91,7 +101,7 @@ function grid(labels, cell) {
   row.className = cell ? "grid" : "grid head";
   for (const label of labels) {
     const span = document.createElement("span");
-    span.textContent = label;
+    span.textContent = cell ? label : t(label);
     row.append(span);
   }
   if (cell) {
@@ -115,7 +125,8 @@ function render() {
   const view =
     $("issues").getAttribute("aria-pressed") === "true" ? issues : cells;
   $("summary").textContent =
-    cells.length + " cells checked · " + issues.length + " to review";
+    zh ? "已核对 " + cells.length + " 格 · " + issues.length + " 格待复核" :
+    cells.length + (cells.length === 1 ? " cell checked · " : " cells checked · ") + issues.length + " to review";
   const results = $("results");
   results.replaceChildren(
     grid(["Status", "Row", "Metric", "Printed", "CSV value", "Source"]),
@@ -124,7 +135,7 @@ function render() {
     results.append(
       grid(
         [
-          c.status.toLowerCase().replace("_", " "),
+          t(c.status.toLowerCase().replace("_", " ")),
           c.row,
           c.metric,
           c.printed,
@@ -138,7 +149,7 @@ function render() {
   if (!view.length)
     results.replaceChildren(
       Object.assign(document.createElement("p"), {
-        textContent: "No issues to review.",
+        textContent: t("No issues to review."),
       }),
     );
   $("more").hidden = view.length <= limit;
@@ -173,6 +184,14 @@ function sample(name) {
   $("example").value = name;
   $("percent").checked = false;
   $("issues").setAttribute("aria-pressed", "false");
+  $("case").hidden = name !== "pullm";
+  $("openCase").hidden = name === "pullm";
+  if (name === "pullm") {
+    label("stat", "");
+    label("explain", "");
+    history.replaceState(null, "", "#pullm");
+    resetSeeds();
+  }
   if (name === "empty") clear("Paste a table and CSV to start");
   else if (ready && !busy) run();
   else clear("Preparing example…");
@@ -182,12 +201,14 @@ $("percent").onchange = dirty;
 let engine, timer;
 function controls() {
   $("run").disabled = busy || !ready;
-  $("run").textContent = busy
+  label("run", busy
     ? "Checking…"
     : ready
       ? "▶  Run check"
-      : "Loading Python…";
+      : "Loading Python…");
   $("example").disabled = busy;
+  for (const el of document.querySelectorAll("#case button")) el.disabled = busy || !ready;
+  $("openCase").disabled = busy;
 }
 function failure() {
   clearTimeout(timer);
@@ -196,7 +217,7 @@ function failure() {
   controls();
   clear("Engine unavailable or timed out. Retry or use the CLI.");
   $("run").disabled = false;
-  $("run").textContent = "Retry";
+  label("run", "Retry");
 }
 function start() {
   controls();
@@ -215,7 +236,15 @@ function start() {
     busy = false;
     controls();
     if (submitted !== revision) return;
-    if (data.error) return clear(data.error);
+    if (data.error) {
+      label("stat", "");
+      return clear(data.error);
+    }
+    if (data.reference) {
+      editors[1].value = data.reference;
+      label("stat", data.stat);
+      label("explain", data.explanation);
+    }
     cells = data.cells;
     limit = 80;
     render();
@@ -231,7 +260,16 @@ function run() {
   controls();
   clear("Checking…");
   timer = setTimeout(failure, 15000);
+  if (!$("case").hidden) {
+    label("stat", "Computing…");
+    editors[1].value = "";
+    label("explain", "");
+  }
   engine.postMessage({
+    seeds: $("case").hidden ? null : seedInputs.map(el => el.value),
+    published: $("published").getAttribute("aria-pressed") === "true",
+    original: paperCase.runs.values,
+    summary: paperCase.summary.values,
     tex: editors[0].value,
     data: editors[1].value,
     percent: $("percent").checked,
@@ -241,5 +279,63 @@ $("run").onclick = run;
 document.onkeydown = (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("run").click();
 };
-sample("basic");
+const upstream = "https://github.com/kapacc/pullm/blob/" + paperCase.commit + "/";
+$("paperLink").href = upstream + "paper/supplement.tex#L" + paperCase.line;
+$("summaryLink").href = upstream + paperCase.summary.file + "#L" + paperCase.summary.lines[0];
+const seedInputs = paperCase.runs.lines.map((line, i) => {
+  const box = document.createElement("div");
+  const link = document.createElement("a");
+  link.href = upstream + paperCase.runs.file + "#L" + line;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "Seed " + (i + 1) + " ↗";
+  const input = document.createElement("input");
+  input.inputMode = "decimal";
+  input.maxLength = 8;
+  input.setAttribute("aria-label", "Seed " + (i + 1) + " AUC");
+  input.oninput = () => {
+    revision++;
+    label("stat", "Edited seeds · Click Run check to recompute");
+    label("explain", "");
+    editors[1].value = "";
+    clear("Seeds changed · Run again to compare");
+  };
+  box.append(link, input);
+  $("seeds").append(box);
+  return input;
+});
+function chooseSource(published) {
+  $("published").setAttribute("aria-pressed", String(published));
+  $("runs").setAttribute("aria-pressed", String(!published));
+  for (const input of seedInputs) input.disabled = published;
+}
+function resetSeeds() {
+  seedInputs.forEach((input, i) => input.value = paperCase.runs.values[i]);
+  chooseSource(false);
+}
+$("openCase").onclick = () => {
+  if ($("example").value !== "custom" || confirm(t("Replace the current inputs with the public example?"))) sample("pullm");
+};
+$("reset").onclick = () => { resetSeeds(); run(); };
+$("runs").onclick = () => { chooseSource(false); run(); };
+$("published").onclick = () => { chooseSource(true); run(); };
+const messages = new Map();
+function label(id, text) {
+  messages.set(id, text);
+  $(id).textContent = t(text);
+}
+const translateStatic = bindInterface();
+$("lang").onclick = () => {
+  zh = !zh;
+  const language = zh ? "zh" : "en";
+  try { localStorage.setItem("rerunlint-language", language); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set("lang", language);
+  history.replaceState(null, "", url);
+  translateStatic();
+  for (const [id, text] of messages) $(id).textContent = t(text);
+  if (cells.length) render();
+};
+translateStatic();
+sample(location.hash === "#pullm" ? "pullm" : "basic");
 start();

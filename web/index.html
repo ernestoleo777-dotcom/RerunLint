@@ -4,9 +4,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    content="default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'"
   />
-  <title>RerunLint · Table checker</title>
+  <title>RerunLint · Check LaTeX tables against CSV</title>
+  <meta name="description" content="Find stale numbers after a rerun. Check LaTeX against CSV locally in your browser or trace a published result to ten seeds." />
+  <meta property="og:image" content="https://ernestoleo777-dotcom.github.io/RerunLint/pullm-preview.png" />
   <link rel="icon" href="icon.svg" />
   <link rel="stylesheet" href="style.css" />
   <header>
@@ -23,6 +25,7 @@
           /></svg
         >RerunLint</strong
       >
+      <button id="lang" type="button">中文</button>
       <a
         href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/paper.md"
         >Guide ↗</a
@@ -46,10 +49,26 @@
         <option value="basic">Example · Stale result</option>
         <option value="group">Example · Mean ± SD</option>
         <option value="missing">Example · Missing row</option>
+        <option value="pullm">Real paper · PULLM</option>
         <option value="empty">Clear both editors</option>
         <option value="custom" disabled>Custom inputs</option>
       </select>
     </div>
+    <button id="openCase">Explore a real paper · One number, ten seeds →</button>
+    <section id="case" hidden aria-label="PULLM case study">
+      <div class="caseTop">
+        <div><b>PULLM · ISAP corpus · Naive AUC at 0.2</b>
+        <p>One cell adapted from <a id="paperLink" target="_blank" rel="noopener">supplement, line 35 ↗</a>. Switch the reference or edit a seed.</p></div>
+        <div><button id="runs">10 rounded runs</button> <button id="published">Published summary</button></div>
+      </div>
+      <div id="seeds"></div>
+      <div class="caseTop">
+        <div><strong id="stat" aria-live="polite"></strong><p id="explain"></p></div>
+        <button id="reset">Reset seeds</button>
+      </div>
+      <a id="summaryLink" target="_blank" rel="noopener">Summary CSV, line 15 ↗</a>
+      · <a href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/validation.md">Method &amp; limits ↗</a>
+    </section>
     <section id="editors" aria-label="Source files"></section>
     <div class="actions">
       <button id="run" disabled>Loading Python…</button
@@ -65,6 +84,15 @@
       <div id="results"></div>
       <button id="more" hidden>Show more</button>
     </section>
+    <details id="workflow">
+      <summary>Use this check in your project</summary>
+      <p>Save <a href="rerunlint.yml" download>rerunlint.yml ↓</a> in <code>.github/workflows/</code>.
+      Set the two input paths before opening a pull request. Review the pinned action first.
+      CI annotations can include cell values.</p>
+      <p>For WorkBuddy, Codex or Claude Code, download the
+      <a href="rak-paper.zip" download>rak-paper skill ↓</a> · <a href="rak-paper.sha256">SHA-256</a> ·
+      <a href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/paper.md">Setup guide ↗</a>.</p>
+    </details>
     <footer>
       Literal tables only · 2 MB per file · Ctrl / ⌘ + Enter to run<br />Powered
       by <a href="https://pyodide.org/">Pyodide</a> (<a
@@ -92,5 +120,7 @@
         ></textarea>
       </div></article
   ></template>
+  <script src="language.js"></script>
+  <script src="case.js"></script>
   <script src="app.js"></script>
 </html>

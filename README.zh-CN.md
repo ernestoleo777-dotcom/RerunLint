@@ -2,13 +2,15 @@
 
 **重跑实验后，论文里还有哪些旧数字？**
 
-## [▶ 在线核对 LaTeX 表格](https://ernestoleo777-dotcom.github.io/RerunLint/)
+## [▶ 在线核对 LaTeX 表格](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh)
 
 [English](README.md) · [命令行与 GitHub Action](docs/paper.md) · [真实论文复验](docs/validation.md) · [本地部署](web/README.md)
 
-打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **Run check**，待复核项就会从 1 变成 0。
+打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **开始核对**，待复核项就会从 1 变成 0。
 
-[![点击体验 RerunLint，示例中论文准确率为 83.0，CSV 为 81.0](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
+[用十次实验复验一个论文数字](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#pullm) · [观看 16.5 秒演示](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [下载 PR 工作流](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy 等客户端配置](docs/paper.md#codex-claude-code-and-workbuddy)
+
+[![点击复验 PULLM 论文中的样本标准差，切换十次实验记录与作者汇总表](web/preview-zh.png)](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#pullm)
 
 也可以直接打开自己的 `.tex` 和 `.csv` 文件。检查器在浏览器中运行，无需安装或上传文件。每个文件最多 2 MB。网页与 `rak paper` 共用同一份 Python 代码。
 
@@ -21,7 +23,7 @@ PULLM 的 648 个单元格全部与公开汇总表一致。换用已舍入的逐
 安装 SciPy 后，在仓库根目录运行以下命令即可复验。
 
 ```bash
-python tools/paired_papers.py --fetch
+python tools/paired_papers.py --fetch --verify
 ```
 
 ## 自动核对 LaTeX 表格和 CSV
@@ -262,3 +264,5 @@ ResearchAuditKit 是一个实验性的研究工程工具，按实际使用需求
 可以从[资产清单初始化与可读报告](docs/evidence_onboarding.md)入手，或重放[合成命令行示例](examples/evidence_graph_demo/README.md)。通过[带基准摘要的项目检查](docs/evidence_check.md)，可在持续集成中检查明确列出的文件身份，同时保留声明的“未裁定”状态。
 
 路径规则、资源限制、退出码与不确定性约定，见[证据图说明](docs/evidence_graph.md)。证据命令已包含在第四个候选版本中。
+
+[提交一个最小表格样例](https://github.com/ernestoleo777-dotcom/RerunLint/issues/new?template=table-layout.yml) · [Demo kit / 演示素材](docs/share.md)

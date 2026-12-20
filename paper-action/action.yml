@@ -22,10 +22,27 @@ inputs:
   claims:
     description: Space-separated explicitly accepted unresolved claim IDs
     default: ''
+outputs:
+  checked:
+    description: 'Cells compared'
+    value: ${{ steps.review.outputs.checked }}
+  matched:
+    description: 'Matching cells'
+    value: ${{ steps.review.outputs.matched }}
+  mismatches:
+    description: 'Different printed values'
+    value: ${{ steps.review.outputs.mismatches }}
+  wrong_bold:
+    description: 'Incorrect winner emphasis'
+    value: ${{ steps.review.outputs.wrong_bold }}
+  unresolved:
+    description: 'Cells without a conclusive comparison'
+    value: ${{ steps.review.outputs.unresolved }}
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: review
+      shell: bash
       env:
         PAPER_TEX: ${{ inputs.tex }}
         PAPER_CSV: ${{ inputs.csv }}

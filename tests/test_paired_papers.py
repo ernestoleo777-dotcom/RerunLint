@@ -54,3 +54,45 @@ def test_embedding_replay_rejects_duplicate_tasks(tmp_path):
     )
     with pytest.raises(ValueError, match="Duplicate model/task"):
         list(papers.embeddings(tmp_path))
+
+
+def test_fingerprint_detects_swapped_outcomes_with_equal_counts():
+    cells = papers.check(
+        "\\begin{tabular}{lr}\nM & Score \\\\\nA & 1 \\\\\nB & 2 \\\\\n\\end{tabular}",
+        [["M", "Score"], ["A", "1"], ["B", "3"]], 2, 0, "table")
+    changed = [dict(c, status=other["status"]) for c, other in zip(cells, reversed(cells))]
+    assert papers.fingerprint(cells) != papers.fingerprint(changed)
+    with pytest.raises(ValueError, match="Missing or changed"):
+        papers.verify_reports({})
+
+
+def test_download_retries_transport_failure_only(tmp_path, monkeypatch):
+    path = Path("pullm/paper/supplement.tex")
+    monkeypatch.setattr(papers, "manifest", lambda: {path: papers.hashlib.sha256(b"ok").hexdigest()})
+    monkeypatch.setattr(papers.time, "sleep", lambda seconds: None)
+    attempts = []
+
+    def transient(url, timeout):
+        attempts.append(url)
+        if len(attempts) == 1:
+            raise OSError("interrupted")
+        return io.BytesIO(b"ok")
+
+    monkeypatch.setattr(papers, "urlopen", transient)
+    papers.fetch(tmp_path)
+    assert (tmp_path / path).read_bytes() == b"ok"
+    assert len(attempts) == 2
+
+
+def test_single_digit_challenge_preserves_other_cells():
+    source = r"""\begin{tabular}{lrr}
+Model & A & B \\
+X & \textbf{0.99} & $0.1 \pm 0.3$ \\
+Y & -2.0 & 5/5 \\
+\end{tabular}"""
+    trials = {}
+    cells = papers.check(source, [["model", "A", "B"], ["X", ".99", ".1±.3"],
+                                 ["Y", "-2", "5/5"]], 4, 10, "example", trials)
+    assert trials == {"example": 3}
+    assert cells[-1]["status"] == "UNRESOLVED"
+    assert cells[0]["line"] == 13

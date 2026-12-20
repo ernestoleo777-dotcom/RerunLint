@@ -8,6 +8,8 @@
 
 Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
 
+[Replay a published AUC from 10 seeds](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm) · [Watch the 16.5 s demo](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [Get the PR workflow](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy & agent setup](docs/paper.md#codex-claude-code-and-workbuddy)
+
 [![Open the live checker with a sample accuracy mismatch on line 6](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
 
 Open your own `.tex` and `.csv` files, up to 2 MB each. The same Python checker as `rak paper` runs in your browser. No installation or file upload required.
@@ -21,7 +23,7 @@ All 648 cells in the PULLM supplement agree with the published summaries. Recomp
 With SciPy installed, replay the checks from the repository root.
 
 ```bash
-python tools/paired_papers.py --fetch
+python tools/paired_papers.py --fetch --verify
 ```
 
 ## Catch a stale table cell before submission
@@ -281,3 +283,5 @@ or replay the [synthetic CLI demo](examples/evidence_graph_demo/README.md).
 Use [anchored project checks](docs/evidence_check.md) to gate listed file identities in CI while retaining unresolved claim declarations.
 See [Evidence Graph B1](docs/evidence_graph.md) for paths, limits, exits and uncertainty.
 The evidence commands are included in RC4.
+
+[Share a minimal layout example](https://github.com/ernestoleo777-dotcom/RerunLint/issues/new?template=table-layout.yml) · [Demo kit / 演示素材](docs/share.md)
