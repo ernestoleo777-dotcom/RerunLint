@@ -388,3 +388,40 @@ footer a {
   nav .outline,#lang {padding:6px}
 }
 @media(max-width:380px){nav a:not(.outline){display:none}}
+
+.modes {display:flex;gap:6px;margin:24px 0 0}
+.modes button {background:none;border-color:transparent}
+.modes button[aria-pressed=true] {background:#e8e5ff;color:#4431b8}
+.modes + #lab .intro,#checker .intro {margin-top:18px}
+.lab-layout {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:18px}
+.lab-card {background:white;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 8px 24px #1b203506}
+.lab-card label,.lab-card summary {font-weight:600;font-size:14px}
+.lab-card input,.lab-card select,#scores {
+  display:block;width:100%;border-radius:9px;border:1px solid #d2d6e7;color:#192039;
+  background:#f8f9fe;padding:12px;margin-top:8px;font:15px/1.5 ui-monospace,monospace;
+}
+#scores {height:108px;resize:vertical}
+.lab-card p {font-size:13px;line-height:1.55}
+.params {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
+#assess {background:var(--ink);color:white;width:100%;border:0;padding:14px;margin-bottom:4px}
+.answer {background:linear-gradient(145deg,#fff,#eeedff);border-color:#dad5ff}
+.answer-top,.range {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#verdict {font-size:22px;letter-spacing:-.5px;color:var(--ink)}
+#verdict.EXCLUDED {color:#a13126}
+#verdict.DIRECT {color:#10614f}
+#why {font-size:15px}
+.range {margin:20px 0 8px;font-size:14px}
+.range code {font-size:13px}
+#bands svg {display:block;width:100%}
+#exampleValues {border-top:1px solid #d9d8ed;padding-top:16px;margin-top:20px}
+#exampleValues summary,.lab-links a {color:var(--ink);cursor:pointer}
+#witness {display:block;margin-top:8px;line-height:1.65;overflow-wrap:anywhere}
+.lab-links {font-size:14px;margin:20px 0}
+@media(max-width:830px){
+  .lab-layout{grid-template-columns:100%}
+  .lab-card{padding:16px}
+  .params label{font-size:12px}
+  .params input,.params select{padding:8px 5px}
+  #lab h1{font-size:29px}
+  #verdict{font-size:18px}
+}

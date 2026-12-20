@@ -20,6 +20,11 @@ deviations over ten seeds from [2,160 run rows](https://github.com/kapacc/pullm/
 A mean and SD share one cell. The adapter omits SD if it rounds to zero
 at three decimal places. Nine cells had a different number of components.
 
+The [joint rounding check](precision.md) covers 582 cells with both statistics.
+496 match directly. For each of the 86 discrepancies, at least one constructed
+set of ten scores reproduces every rounded run and both printed statistics.
+This leaves the original comparison counts unchanged. The other 66 omit SD.
+
 The [saved summaries](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/outputs/benchmark_summary.csv)
 match the supplement. Both CSV files store rounded values. Across the 648
 comparisons, the largest absolute differences between recomputed and summary

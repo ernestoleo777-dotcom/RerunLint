@@ -9,6 +9,7 @@ return 2. The table checker defaults to a human-readable report.
 
 | Command | Required arguments | Optional arguments | Written output | Exit and overwrite behavior |
 | --- | --- | --- | --- | --- |
+| `rak precision` | 2–64 scores, `--mean`, `--sd` | `--digits` (3) | [JSON](precision.md) on stdout | 0 direct or compatible, 1 excluded, 2 inconclusive or invalid. |
 | `rak paper` | TeX and CSV paths | `--best`, `--format`, `--percent` | stdout | 0 on match, 1 for discrepancies, 2 for input errors or incomplete checks. |
 | `rak audit` | none; optional positional `PATH` defaults to `.` | `--policy`, `--format human\|json`, `--output`, `--fail-on release-blocker\|warning` | none unless `--output` writes canonical `researchauditkit.audit/v1` JSON | 0 on PASS and default WARNING; 2 on RELEASE_BLOCKER, ABSTAIN/UNRESOLVED, input error, or WARNING with `--fail-on warning`. Output file is atomically replaced. |
 | `rak init` | `--root ROOT --policy POLICY` | none | `ROOT/.rak/project.json` | 0 on creation; 2 if `.rak` exists or input fails. Never replaces existing state. |

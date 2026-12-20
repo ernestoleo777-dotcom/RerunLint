@@ -36,3 +36,14 @@ and [saved scores](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73ba
 The short TeX example is adapted. Describe the discrepancy as a review prompt.
 The 878 controlled edits in the validation report measure detection on selected
 cells, not accuracy across papers.
+
+## Interactive rounding demo
+
+[Open the lab](https://ernestoleo777-dotcom.github.io/RerunLint/#precision).
+Start with the paper's 0.017 and expand the compatible scores. Switch to the
+altered 0.019 control. The intervals separate. Link the [assumptions](precision.md)
+when sharing and distinguish the constructed example from original data.
+
+[中文演示](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#precision)。
+先展开一组可以复算的成绩，再切到修改过标准差的对照组。只有第一组来自论文，
+示例中的高精度成绩由程序构造。
