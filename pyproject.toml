@@ -25,6 +25,8 @@ Documentation = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/blob/m
 
 [project.optional-dependencies]
 dev = [
+  # Action replay tests use the interpreter running pytest. Match action/requirements.lock.
+  "PyYAML==6.0.3",
   "pytest>=8",
   "build>=1",
   "setuptools>=77.0.3",
