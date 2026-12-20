@@ -59,6 +59,9 @@ on line 8 and moves the best accuracy from Ours to Base.
   share first place. Missing values suppress ranking for that column.
   A bold nonwinner produces WRONG_BOLD when its numeric value otherwise matches.
   Bold is optional. Rankings do not test significance.
+- Scientific notation such as `2.8e-17` uses the last displayed place as
+  the rounding unit. Use an E or e and at most two exponent digits. Values
+  of magnitude 10¹⁶ or more remain unsupported.
 - Numeric commas in groups of three are interpreted as thousands separators.
   Use decimal points. Give CSV entries with thousands separators proper CSV quotes.
 

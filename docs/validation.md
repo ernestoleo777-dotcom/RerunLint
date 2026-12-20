@@ -1,7 +1,25 @@
-# What the checker found in three public papers
+# What the checker found in five public projects
+
+[Explore the evidence](https://ernestoleo777-dotcom.github.io/RerunLint/#evidence) · [中文证据溯源](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#evidence)
+
+The index contains **1,182 distinct table positions and 1,830 comparisons**.
+PULLM contributes two evidence routes per position. Each position is identified
+by repository, revision, TeX path, table, line, row and metric. The browser
+uses the first 16 hex digits of its SHA-256 and checks route uniqueness during
+generation. A copied link identifies the selected public result. It carries
+no search text, editor contents or local paths.
+
+Use the source and group filters to separate datasets, modalities and task
+categories. Search for `main_results.csv#L17` to find every indexed use of a
+specific record. Export JSON for a source commit, TeX line, operation, input
+paths, line numbers or JSON paths and SHA-256 digests. A null line means use
+the JSON path, which may identify an absent key. World Models displays up to
+12 significant digits for floating-point statistics. Full results are in
+the replay artifact. Comparisons are within projects. Similarly named metrics
+across projects may have different populations and definitions.
 
 A match means that a displayed value agrees at the precision printed in the
-paper. For these checks we used saved runs, with no model training and no
+paper. For these checks we used saved runs and summaries, with no model training and no
 execution of code from any of the projects. The projects informed development.
 They are examples of compatibility, not an independent estimate of accuracy.
 
@@ -11,6 +29,25 @@ They are examples of compatibility, not an independent estimate of accuracy.
 | PULLM, same cells against published summaries | 648 | 648 | 0 | 0 |
 | Developmental World Models, recomputed from seed JSON | 21 | 14 | 0 | 7 |
 | Embedder’s Dilemma, recomputed from per-task scores | 216 | 216 | 0 | 0 |
+| CRC-GAD, recomputed from seed CSV | 42 | 42 | 0 | 0 |
+| Copula Comparisons, checked against summary JSON | 255 | 243 | 0 | 12 |
+
+### [CRC-GAD](https://github.com/Amaanullakhan/CRC_GAD/blob/95e52ef24b0dfb38bcdd8e77dbc8e8e72b057677/paper/generated/main_results.tex)
+
+The [CSV](https://github.com/Amaanullakhan/CRC_GAD/blob/95e52ef24b0dfb38bcdd8e77dbc8e8e72b057677/results/main_results.csv)
+has five seeds for each of six graph datasets. Following the
+[table generator](https://github.com/Amaanullakhan/CRC_GAD/blob/95e52ef24b0dfb38bcdd8e77dbc8e8e72b057677/scripts/generate_paper_tables.py#L32),
+we recompute arithmetic means and **population** SD for six rows, then the maximum
+absolute identity gap across five seeds and four levels. The adapter normalizes
+one escaped space in a label. The six gaps retain scientific notation.
+
+### [Copula Comparisons](https://github.com/JordanEckert/Copula-Comparisons/blob/ad3a4ec97c8e19b6990281d21fc556d8d9c46b58/results/paper/table_p2_corr.tex)
+
+We flatten the P2 and CorrL2 column groups, remove the categorical task column,
+and check 15 datasets against the authors’ [stored benchmark means](https://github.com/JordanEckert/Copula-Comparisons/blob/ad3a4ec97c8e19b6990281d21fc556d8d9c46b58/results/benchmarks/benchmark_results.json).
+Twelve placeholders have absent or NaN references. They remain unresolved.
+This checks transcription of summaries only. The two new projects provide
+repository LaTeX tables. We have not established equivalence to a publisher PDF.
 
 ### [PULLM supplement](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex)
 
@@ -64,7 +101,7 @@ corresponds to line 35 of the supplement.
 
 
 From the RerunLint checkout with SciPy installed, run the following command.
-It fetches 26 data and TeX files (under 1 MiB total) from the pinned GitHub
+It fetches 30 data and TeX files (under 1 MiB total) from the pinned GitHub
 commits, checks each against [its SHA-256](../tools/paired_papers.sha256)
 and removes the temporary inputs on exit. It never runs upstream code.
 
@@ -72,17 +109,29 @@ and removes the temporary inputs on exit. It never runs upstream code.
 python tools/paired_papers.py --fetch --verify
 ```
 
+To inspect the bundled snapshot offline, the following commands require only
+Python. The first finds seven dependent cells. The second selects a JSON key.
+A dependency means an input is used in the calculation. An edit may leave
+the displayed value unchanged. An unknown locator exits with an error.
+
+```bash
+python tools/paired_papers.py --trace 'results/main_results.csv#L17'
+python tools/paired_papers.py --trace 'results/benchmarks/benchmark_results.json#/adult/tvae_p2_mean' --json
+```
+
 With `--verify`, the command compares every table ID, TeX line, row,
-metric, printed string and outcome against fingerprints of the four reports
-at commit 2ce69c0. It also verifies the demo values and source locations.
+metric, printed string and outcome against fingerprints of six reports.
+It resolves each source pointer against the verified files and checks the
+browser index against the replay. The first four outcome fingerprints remain
+unchanged from the previous suite.
 An unavailable input, changed outcome or failed controlled edit exits nonzero.
 Without that flag the tool reports observations without checking the baseline.
 
 We changed the last digit of the first number in each matching cell in memory,
 one at a time, by one unit at its displayed precision. A trial passes only if
 the targeted cell changes to MISMATCH and every other entry stays identical.
-All 878 edits were isolated (648 PULLM summary, 14 World Models, 216 embedding
-scores). This targets the adapted tables, skips unresolved counts, and avoids
+All 1,163 edits were isolated (648 PULLM summary, 14 World Models, 216 embedding
+scores, 42 CRC-GAD and 243 Copula). This targets the adapted tables, skips unresolved cells, and avoids
 double-counting PULLM. It does not test independent papers, undetected missing
 cells, changes to SD alone or the prevalence of errors in research.
 
@@ -103,16 +152,17 @@ the paper. This is a reason to request more precision before claiming an error.
 #### Offline replay
 
 Use local copies of the linked repositories at the commits below. Place
-them under a common parent as pullm, developmental-world-models and
-embedders-dilemma. The last directory needs only data/scores.csv and
-tables/full_results_by_category.tex. Omitting that directory replays the
-original two projects with a notice on stderr.
+them under a common parent using the directory names listed below.
+The crc, copula and embedders-dilemma folders are optional for local replay.
+Use the paths in the [manifest](../tools/paired_papers.sha256).
 Only paper/supplement.tex and the two outputs CSVs are needed for pullm.
 For the second project, use papers/world-models/arxiv/main.tex and
 results/{adult_scratch,curriculum_only,grown,growth_only}/seed0 through seed4
 with their metrics.json files. Local mode reads your files as supplied without downloading or checking hashes.
 
 ```text
+crc                          95e52ef24b0dfb38bcdd8e77dbc8e8e72b057677
+copula                       ad3a4ec97c8e19b6990281d21fc556d8d9c46b58
 embedders-dilemma           12205e1582f7522efc9e3e55487cba3fee83d36f
 pullm                        ed2955844ab744742c1c73bafa6f39c263a76263
 developmental-world-models   f198977cdceb3fecdb490e0074272e6dddef589d

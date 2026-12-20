@@ -425,3 +425,48 @@ footer a {
   #lab h1{font-size:29px}
   #verdict{font-size:18px}
 }
+#atlas .intro {margin-top:18px}
+#atlas a {font-size:14px;color:var(--ink)}
+.filters,.trace-layout {display:grid;gap:14px;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.filters {grid-template-columns:1.3fr 1fr 1fr 1.5fr;margin-bottom:16px;gap:10px}
+.filters>* {min-width:0;border:1px solid #d6d9e8;border-radius:10px;background:white;padding:12px;font-size:14px}
+.matches {padding:14px;align-self:start}
+#totals {font-size:14px}
+#routes {display:grid;gap:4px;margin:12px 0}
+#routes button {display:grid;text-align:left;align-items:center;gap:4px 10px;grid-template-columns:minmax(0,1fr) auto;padding:12px;border-color:transparent}
+#routes button[aria-pressed=true] {border-color:#beb4fc;background:#f2f0ff}
+#routes button:hover {background:#f6f5ff}
+#routes span {grid-area:1/2/3/3;font-size:12px}
+#routes b,#routes small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#atlas .MATCH {color:#087961}
+#atlas .MISMATCH {color:#b3322d}
+#atlas .UNRESOLVED {color:#975a00}
+#detail {overflow-wrap:anywhere;align-self:start}
+#detail .answer-top b {margin-right:auto;color:var(--ink)}
+#detail h2 {font-size:22px;margin:18px 0}
+#detail h3 {border-top:1px solid var(--line);padding-top:14px;margin:18px 0 8px;font-size:14px}
+#detail>button {margin-top:12px;color:var(--ink)}
+.trace-values {display:flex;gap:18px;flex-wrap:wrap;background:#f5f5fc;border-radius:12px;padding:14px;margin-bottom:14px}
+.trace-values div {flex:auto}
+#detail code {font:13px/1.6 ui-monospace,monospace;display:block}
+.source-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:6px;margin-top:10px;max-height:210px;overflow:auto}
+#atlas .source-list a {background:#f2f1ff;padding:7px;border-radius:6px;font:12px/1.5 ui-monospace,monospace}
+@media(max-width:830px){
+ .trace-layout {grid-template-columns:100%}
+ .filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #detail {padding:16px}
+ #routes {max-height:165px;overflow:auto}
+ .modes {flex-wrap:wrap;gap:2px}
+ .modes button {font-size:12px;padding:9px 6px}
+ #atlas h1 {font-size:29px}
+}
+#atlas small {margin:0}
+#atlas :is(.MATCH,.MISMATCH,.UNRESOLVED) {padding:4px 8px;border-radius:6px;display:inline-block}
+#detail .source-list a:hover {background:#e6e1ff}
+#detail .trace-values code {font-size:14px;font-weight:600}
+#detail .trace-values div {min-width:0}
+@media(max-width:460px){
+ #detail .answer-top button,#resetTrace {font-size:12px;padding:7px}
+ #routes button {padding:8px}
+ #routes {max-height:138px}
+}

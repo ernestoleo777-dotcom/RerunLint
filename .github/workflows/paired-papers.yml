@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/paired-papers.yml'
+      - 'web/evidence.json.gz'
       - 'tools/paired_papers.py'
       - 'tools/paired_papers.sha256'
       - 'tools/paired_baseline.json'

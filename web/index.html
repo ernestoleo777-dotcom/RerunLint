@@ -40,6 +40,7 @@
     <div class="modes">
       <button id="tablesMode" aria-pressed="true">Table checker</button>
       <button id="labMode" aria-pressed="false">Rounding lab</button>
+      <button id="traceMode" aria-pressed="false">Evidence</button>
     </div>
     <section id="lab" hidden>
       <div class="intro">
@@ -94,6 +95,29 @@
       </div>
       <p class="lab-links"><a href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/precision.md">Method, assumptions &amp; validation ↗</a> ·
       <a href="https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35">PULLM source ↗</a></p>
+    </section>
+    <section id="atlas" hidden>
+      <div class="intro">
+        <div>
+          <h1>Trace a paper number<span>.</span></h1>
+          <p>Five public projects · Follow a table cell back to its sources.</p>
+        </div>
+        <a href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/validation.md">Method &amp; limits ↗</a>
+      </div>
+      <div class="filters">
+        <select id="project" aria-label="Evidence source"></select>
+        <select id="dataset" aria-label="Dataset or group"></select>
+        <select id="outcome" aria-label="Comparison result"></select>
+        <input type="search" id="query" aria-label="Search evidence">
+      </div>
+      <div class="trace-layout">
+        <div class="lab-card matches">
+          <div class="answer-top"><b id="totals" aria-live="polite"></b><button id="resetTrace">Reset filters</button></div>
+          <div id="routes"></div>
+          <div class="answer-top"><button id="prev">←</button><small id="pageNo"></small><button id="next">→</button></div>
+        </div>
+        <div class="lab-card" id="detail"></div>
+      </div>
     </section>
     <div id="checker">
     <div class="intro">
@@ -183,5 +207,7 @@
   <script src="language.js"></script>
   <script src="case.js"></script>
   <script src="precision.js"></script>
+  <script src="evidence.js"></script>
+  <script src="trace.js"></script>
   <script src="app.js"></script>
 </html>

@@ -10,7 +10,7 @@ from tools import paired_papers as papers
 
 def test_manifest():
     inputs = papers.manifest()
-    assert len(inputs) == 26
+    assert len(inputs) == 30
     assert sum(p.name == "metrics.json" for p in inputs) == 20
     assert Path("pullm/paper/supplement.tex") in inputs
 
@@ -96,3 +96,48 @@ Y & -2.0 & 5/5 \\
     assert trials == {"example": 3}
     assert cells[-1]["status"] == "UNRESOLVED"
     assert cells[0]["line"] == 13
+
+
+def test_duplicate_crc_seeds_fail_closed(tmp_path):
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results/main_results.csv").write_text("dataset,seed\ncora,0\ncora,0\n")
+    with pytest.raises(ValueError, match="Duplicate CRC"):
+        list(papers.crc(tmp_path))
+
+
+def test_public_routes_resolve_and_do_not_double_count():
+    import gzip
+    from collections import Counter
+
+    index = json.loads(gzip.decompress((Path(__file__).parents[1] / "web/evidence.json.gz").read_bytes()))
+    counts = Counter()
+    for uid, case in index["cases"].items():
+        name, anchor = uid.rsplit("/", 1)
+        counts[anchor] += 1
+        meta = index["files"][name]
+        assert meta["tex"] in meta["sha256"]
+        assert case[9]
+        for position in case[9]:
+            route, path, line, field = index["refs"][position]
+            assert route == name and path in meta["sha256"] and field
+            assert line is None or line > 0
+    assert Counter(counts.values()) == {2: 648, 1: 534}
+
+
+def test_wrong_task_locator_is_rejected(tmp_path):
+    (tmp_path / "p").mkdir()
+    (tmp_path / "p/paper.tex").write_text("A & 0.5")
+    (tmp_path / "p/scores.csv").write_text("task,task_category,score\nX,Retrieval,0.5")
+    c = dict(line=1, printed="0.5", evidence=dict(inputs=[("scores.csv", 2, "score · Retrieval · Y")]))
+    with pytest.raises(ValueError, match="Wrong task"):
+        papers.verify_locations(tmp_path, {"p": dict(source="p/paper.tex", cells=[c])})
+
+
+def test_exact_offline_reverse_lookup():
+    rows = list(papers.trace_source("results/main_results.csv#L17"))
+    assert len(rows) == 7 and {r["dataset"] for r in rows} == {"cora"}
+    assert len({r["evidence"] for r in rows}) == 7
+    with pytest.raises(ValueError, match="No indexed"):
+        list(papers.trace_source("results/main_results.csv#L1"))
+    single = list(papers.trace_source("results/benchmarks/benchmark_results.json#/adult/tvae_p2_mean"))
+    assert len(single) == 1 and single[0]["metric"] == "p2/tvae"

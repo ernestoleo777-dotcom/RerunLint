@@ -47,3 +47,43 @@ python3 smoke.py
 ~~~
 This checks browser/CLI parity, source navigation, edit and error states,
 mobile width and network activity after startup.
+
+## Evidence explorer
+
+[English](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=en#evidence) · [中文](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#evidence)
+
+The explorer reads a compact, static index of public comparisons. Node
+expands it during the build. Filter locally and open an upstream link only
+when you want to inspect the record. The table editor never contributes to
+the index. See [replay and offline reverse lookup](../docs/validation.md).
+
+After reviewing a change to the pinned corpus, generate a **candidate** from
+the repository root in a fresh directory for the downloaded inputs. Review
+the decompressed difference before replacing the bundled snapshot. Keep
+the old outcome fingerprints until each change has been explained.
+
+```sh
+python3 - <<'PY'
+import gzip
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from tools import paired_papers as p
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    p.fetch(root)
+    import contextlib, io
+    stream = io.StringIO()
+    with contextlib.redirect_stdout(stream):
+        p.replay(root, True)
+    reports = json.loads(stream.getvalue())
+    p.verify_locations(root, reports)
+    p.verify_precision(reports["pullm/runs"]["cells"])
+    text = json.dumps(p.evidence_index(reports), ensure_ascii=False, separators=(",", ":"))
+    with Path("candidate.json.gz").open("xb") as f:
+        f.write(gzip.compress((text + "\n").encode(), mtime=0))
+PY
+```
+
+CI compares the decoded snapshot to the full verified replay. Editing
+only the generated file will fail that check.

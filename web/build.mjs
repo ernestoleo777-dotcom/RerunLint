@@ -16,6 +16,7 @@ for (const file of [
   "language.js",
   "app.js",
   "precision.js",
+  "trace.js",
   "worker.js",
 ])
   await copyFile(file, "_site/" + file);
@@ -28,6 +29,9 @@ await writeFile("_site/.nojekyll", "");
 const {readFile, rm} = await import("node:fs/promises");
 const {execFileSync} = await import("node:child_process");
 const {createHash} = await import("node:crypto");
+const {gunzipSync} = await import("node:zlib");
+const index = JSON.parse(gunzipSync(await readFile("evidence.json.gz")));
+await writeFile("_site/evidence.js", "const evidenceIndex = " + JSON.stringify(index) + ";\n");
 const fixture = JSON.parse(await readFile("../tools/pullm_case.json", "utf8"));
 await writeFile("_site/case.js", "const paperCase = " + JSON.stringify(fixture) + ";\n");
 await copyFile("preview.png", "_site/preview.png");

@@ -6,6 +6,8 @@
 
 [简体中文](README.zh-CN.md) · [CLI & GitHub Action](docs/paper.md) · [Real paper checks](docs/validation.md) · [Run locally](web/README.md)
 
+[**Trace 1,182 paper cells across five public projects →**](https://ernestoleo777-dotcom.github.io/RerunLint/#evidence) Switch between seed runs and an author summary, follow exact source lines, or share one check.
+
 [**Could it be rounding?**](https://ernestoleo777-dotcom.github.io/RerunLint/#precision) Ten saved scores give an SD of `0.018`. The paper says `0.017`. Try `0.019` and see why the answer changes. [Reproduce with `rak precision`](docs/precision.md).
 
 Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
@@ -20,7 +22,7 @@ Open your own `.tex` and `.csv` files, up to 2 MB each. The same Python checker 
 
 All 648 cells in the PULLM supplement agree with the published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells. Check the precision of the saved results before changing the paper.
 
-[See results and limitations for three papers](docs/validation.md) · [Watch the mean ± SD demo](docs/paper-review.gif) · [Grouped table example](examples/paper/grouped.tex)
+[See results and limitations for five projects](docs/validation.md) · [Watch the mean ± SD demo](docs/paper-review.gif) · [Grouped table example](examples/paper/grouped.tex)
 
 With SciPy installed, replay the checks from the repository root.
 

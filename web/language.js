@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Translate interface strings only. Editor contents and reports retain source values.
 const chinese = {
+  "Evidence":"证据溯源",
+  "Trace a paper number":"追溯论文里的数字",
+  ".":"。",
+  "Five public projects · Follow a table cell back to its sources.":"五个公开项目 · 从表格单元格追溯到实验记录或作者汇总。",
+  "Evidence source":"证据来源",
+  "Dataset or group":"数据集或分组",
+  "Comparison result":"比较结果",
+  "Search evidence":"搜索证据",
+  "Reset filters":"重置筛选",
   "Table checker":"表格核对",
   "Rounding lab":"舍入实验室",
   "Could it be rounding":"差异能用舍入解释吗",

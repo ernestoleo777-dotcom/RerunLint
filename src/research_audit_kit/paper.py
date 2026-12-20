@@ -14,7 +14,7 @@ START = re.compile(
     r"\\begin\{(tabular\*|tabularx|tabular|longtable)\}\s*(?:\[[tbc]?\]\s*)?"
     r"(\{(?:\d{0,4}\.?\d{1,4})?\\(?:textwidth|linewidth|columnwidth)\}\s*)?\{((?:[^{}]|\{[^{}]*\})*)\}"
 )
-NUMBER = re.compile(r"([+-]?(?:\d{1,16}(?:\.\d{1,25})?|\.\d{1,25}))(?:\\?%)?")
+NUMBER = re.compile(r"([+-]?(?:\d{1,16}(?:\.\d{1,25})?|\.\d{1,25})(?:[Ee][+-]?\d{1,2})?)(?:\\?%)?")
 RULE = re.compile(
     r"\\(?:toprule|midrule|bottomrule|hline|addlinespace)\b(?:\[[\d.]+(?:pt|em)\])?"
     r"|\\(?:cmidrule|cline)(?:\([lr]+\))?\{\d+-\d+\}|\\noalign\{\}"
@@ -388,7 +388,7 @@ def compare(tex, data, percent=False, directions=()):
             status = "UNRESOLVED"
             if shown and actual and len(shown) == len(actual):
                 matches = all(a.quantize(Decimal(1).scaleb(s.as_tuple().exponent),
-                                         rounding=ROUND_HALF_UP, context=Context(prec=48)) == s
+                                         rounding=ROUND_HALF_UP, context=Context(prec=160)) == s
                               for a, s in zip(actual, shown))
                 status = "MATCH" if matches else "MISMATCH"
             entry = dict(table=number, line=line, row=cells[0], metric=metric,
