@@ -8,13 +8,33 @@ Link statements to result files once. ResearchAuditKit checks for changed or mis
 files and shows the exact statements you linked to them. It runs locally without
 uploading data, calling a model or running your experiments.
 
-**Experimental — release candidate v0.1.0rc4 — GitHub prerelease — no stable release**
+**Experimental — release candidate v0.1.0rc5 — GitHub prerelease — no stable release**
 
 [![CI](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-## Try it without installing anything
+## Catch a stale table cell before submission
+
+Run from this checkout with Python 3.10+. No installation needed. This example
+intentionally exits 1 because one accuracy value changed.
+
+```bash
+python -ISB src/research_audit_kit/paper.py examples/paper/main.tex examples/paper/rerun.csv
+```
+
+```text
+4 cells checked, 1 to review
+examples/paper/main.tex:6  MISMATCH table 1 Ours / accuracy prints 83.0, examples/paper/rerun.csv:3 has 81
+```
+
+Rows and metrics match by name. After installing this checkout, run
+`rak paper main.tex results.csv` on simple numeric tabular tables.
+Missing metrics are reported as unresolved.
+
+[Add PR annotations or install the Codex, Claude Code and WorkBuddy skill](docs/paper.md)
+
+## Trace a changed file to the abstract
 
 From the repository root, use Python 3.10+. This synthetic example changes accuracy
 from 83% to 81% against an 80% baseline in a temporary directory. The abstract and
@@ -39,20 +59,14 @@ PASS and FAIL refer to file checks. You decide whether the science still holds.
 
 ## Install
 
-The [GitHub Releases page](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases)
-is the distribution authority. Verify the RC4 release assets against its SHA256SUMS,
-then install in your Python environment:
+Install RC5 from the reviewed source checkout. Check the
+[GitHub Releases page](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases)
+for published builds. RC4 lacks the paper command. This project is
+not distributed through PyPI or TestPyPI.
 
 ```bash
-python -m pip install "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/download/v0.1.0-rc.4/research_audit_kit-0.1.0rc4-py3-none-any.whl"
-rak --version  # rak 0.1.0rc4
-```
-
-ResearchAuditKit is not distributed through PyPI or TestPyPI. Install may fetch
-PyYAML; evidence checks themselves are local. For a reviewed source checkout:
-
-```bash
-python -m pip install -e .
+python -m pip install .
+rak paper examples/paper/main.tex examples/paper/results.csv
 ```
 
 ## First project: list → capture → check

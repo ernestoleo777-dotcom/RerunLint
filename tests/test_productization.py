@@ -27,6 +27,7 @@ DEMO = ROOT / "examples" / "repository_integrity_demo"
 AUDIT_DEMO = ROOT / "examples" / "audit_demo"
 CURATED_DOCS = {
     "docs/releases/v0.1.0-rc.4.md",
+    "docs/paper.md",
     "docs/evidence_check.md",
     "docs/release_evidence_preflight.md",
     "docs/evidence_onboarding.md",
@@ -199,6 +200,7 @@ def test_documented_command_inventory_matches_real_parser_and_help():
     assert commands == {
         "audit",
         "evidence",
+        "paper",
         "init",
         "inventory",
         "freeze",
@@ -318,15 +320,15 @@ def test_public_productization_text_has_no_private_or_secret_material():
 
 
 def test_version_and_status_are_consistent():
-    assert __version__ == "0.1.0rc4"
+    assert __version__ == "0.1.0rc5"
     citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
-    assert citation["version"] == "0.1.0rc4"
-    assert str(citation["date-released"]) == "2026-11-02"
+    assert citation["version"] == "0.1.0rc5"
+    assert str(citation["date-released"]) == "2026-12-20"
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"release candidate v{__version__} — GitHub prerelease — no stable release" in readme
     project_status = (ROOT / "PROJECT_STATUS.md").read_text(encoding="utf-8")
     assert f"DISTRIBUTION_SOURCE_VERSION = {__version__}" in project_status
-    assert "RELEASE_TARGET = v0.1.0-rc.4" in project_status
+    assert "RELEASE_TARGET = v0.1.0-rc.5" in project_status
     assert "RELEASE_CLASS = GITHUB_PRERELEASE" in project_status
     assert "RC3_RELEASED = VERIFY_GITHUB_RELEASES" in project_status
     assert "STABLE_RELEASED = FALSE" in project_status
@@ -367,8 +369,8 @@ def test_wheel_and_sdist_public_content_contract(tmp_path: Path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
 
-    wheel = dist / "research_audit_kit-0.1.0rc4-py3-none-any.whl"
-    sdist = dist / "research_audit_kit-0.1.0rc4.tar.gz"
+    wheel = dist / "research_audit_kit-0.1.0rc5-py3-none-any.whl"
+    sdist = dist / "research_audit_kit-0.1.0rc5.tar.gz"
     assert wheel.is_file() and sdist.is_file()
 
     with zipfile.ZipFile(wheel) as archive:

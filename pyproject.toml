@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "research-audit-kit"
 dynamic = ["version"]
-description = "A lightweight toolkit for repository integrity, experiment isolation, evidence inventory, and auditable research records."
+description = "Check LaTeX tables against CSV results and trace changed files to research claims."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -17,6 +17,11 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit"
+Issues = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/issues"
+Documentation = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/blob/main/docs/paper.md"
 
 [project.optional-dependencies]
 dev = [

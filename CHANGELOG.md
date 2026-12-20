@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0rc5 — 2026-12-20
+
+- Compare LaTeX tables with CSV results using rak paper.
+- Package an offline paper review skill for Codex, Claude Code and WorkBuddy.
+- Annotate pull requests with cell discrepancies and declared claim impacts.
+- Add a manual Trusted Publishing workflow for PyPI.
 
 - Require `setuptools>=77.0.3` for both isolated builds and development tooling,
   matching the SPDX license expression used in package metadata.

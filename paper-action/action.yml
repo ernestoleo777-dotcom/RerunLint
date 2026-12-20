@@ -1,0 +1,33 @@
+name: ResearchAuditKit paper review
+description: Annotate LaTeX table discrepancies and optionally report linked claims
+inputs:
+  tex:
+    description: Relative LaTeX path
+    required: true
+  csv:
+    description: Relative CSV path
+    required: true
+  percent:
+    description: Scale CSV fractions by 100
+    default: 'false'
+  graph:
+    description: Optional evidence graph path
+    default: ''
+  digest:
+    description: Reviewed graph content SHA-256
+    default: ''
+  claims:
+    description: Space-separated explicitly accepted unresolved claim IDs
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PAPER_TEX: ${{ inputs.tex }}
+        PAPER_CSV: ${{ inputs.csv }}
+        PAPER_PERCENT: ${{ inputs.percent }}
+        PAPER_GRAPH: ${{ inputs.graph }}
+        PAPER_DIGEST: ${{ inputs.digest }}
+        PAPER_CLAIMS: ${{ inputs.claims }}
+      run: python3 -ISB "$GITHUB_ACTION_PATH/review.py"

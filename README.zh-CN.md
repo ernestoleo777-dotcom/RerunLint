@@ -4,13 +4,30 @@
 
 你标明每条结论依赖哪些文件。ResearchAuditKit 在本地检查文件是否变化或缺失，并沿着这些关系列出待复核的原文。无需上传数据、调用模型或执行实验代码。
 
-**实验性项目 · 候选版本 0.1.0rc4 · GitHub 预发布 · 暂无稳定版本**
+**实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
 
 [![持续集成](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/actions/workflows/ci.yml)
 [![支持的 Python 版本](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![许可证](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-## 直接试用
+## 自动核对 LaTeX 表格和 CSV
+
+在仓库根目录运行以下命令。只需 Python 3.10+，无需安装依赖。示例故意保留一个过期的数字，退出码为 1。
+
+```bash
+python -ISB src/research_audit_kit/paper.py examples/paper/main.tex examples/paper/rerun.csv
+```
+
+```text
+4 cells checked, 1 to review
+examples/paper/main.tex:6  MISMATCH table 1 Ours / accuracy prints 83.0, examples/paper/rerun.csv:3 has 81
+```
+
+按行名和指标名自动匹配，无需手写映射。安装当前源码后可直接运行 `rak paper main.tex results.csv`。支持简单的 tabular 数值表格，遇到无法匹配的指标会提示复核。
+
+[配置 GitHub PR 行内提示及 Codex、Claude Code、WorkBuddy 技能](docs/paper.md)
+
+## 追踪已关联的论文结论
 
 在仓库根目录运行，需 Python 3.10+，无需安装依赖。示例在临时目录中将准确率从 83% 改为 81%，基线仍为 80%。摘要和表 2 共用一份结果，表 3 单独引用耗时数据。
 
@@ -26,23 +43,17 @@ REVIEW  Abstract: We gain 3 percentage points.
 REVIEW  Table 2: Our accuracy is 83%.
 ```
 
-示例中的原文和关联由作者[显式填写](examples/evidence_graph_demo/paper.py)。工具只检查文件内容是否匹配，不解析论文，也不判定结论真伪。
+示例中的原文和关联由作者[显式填写](examples/evidence_graph_demo/paper.py)。工具只检查文件内容是否匹配，此示例不解析论文，也不判定结论真伪。
 
 [接入自己的项目](docs/evidence_onboarding.md) · [在 CI 中检查](docs/evidence_check.md) · [查看完整报告示例](examples/evidence_graph_demo/expected_guided_report.md)
 
 ## 安装
 
-以 [GitHub 发布页面](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases)为正式分发依据。先使用随附的 `SHA256SUMS` 核对第四个候选版本的发布文件，再在自己的 Python 环境中安装：
+从当前源码目录安装 RC5。请到 [GitHub 发布页面](https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases) 核实已发布的版本。RC4 不含表格检查功能。尚未通过 PyPI 或 TestPyPI 分发。
 
 ```bash
-python -m pip install "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/releases/download/v0.1.0-rc.4/research_audit_kit-0.1.0rc4-py3-none-any.whl"
-rak --version  # rak 0.1.0rc4
-```
-
-本项目尚未通过 PyPI 或 TestPyPI 分发。安装过程可能下载 PyYAML；证据检查本身在本地完成。也可以从经过审阅的源码工作目录安装：
-
-```bash
-python -m pip install -e .
+python -m pip install .
+rak paper examples/paper/main.tex examples/paper/results.csv
 ```
 
 ## 第一个项目：列出文件 → 记录基准 → 运行检查

@@ -73,6 +73,9 @@ def _output_omit_paths(root: str | Path, output: str | Path) -> list[str]:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command == "paper":
+        from .paper import check
+        return check(args)
     if args.command == "evidence":
         from .evidence import exit_code, run
 
@@ -293,6 +296,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+
+    from .paper import configure
+    configure(commands.add_parser("paper", help="compare LaTeX tables against CSV results"))
 
     evidence = commands.add_parser("evidence", help="validate and trace explicit local evidence graphs")
     evidence_commands = evidence.add_subparsers(dest="evidence_command", required=True)
