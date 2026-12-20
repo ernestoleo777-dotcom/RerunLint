@@ -20,7 +20,7 @@ If it misses a layout, [send a tiny example with invented numbers](https://githu
 
 拿 PULLM 的一个表格单元格试试。作者公布的汇总值和论文一致，但用十次已舍入的实验记录重算，样本标准差是 0.0175325。要判断差异来自哪里，还需要更高精度的原始记录。
 
-[打开 RerunLint，切换两种数据来源](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm)。也可以直接打开自己的 LaTeX 表格和 CSV，在浏览器中核对。遇到无法解析的格式，欢迎[用虚构数字提交最小示例](https://github.com/ernestoleo777-dotcom/RerunLint/issues/new?template=table-layout.yml)。
+[打开 RerunLint，切换两种数据来源](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#pullm)。也可以直接打开自己的 LaTeX 表格和 CSV，在浏览器中核对。遇到无法解析的格式，欢迎[用虚构数字提交最小示例](https://github.com/ernestoleo777-dotcom/RerunLint/issues/new?template=table-layout.yml)。
 
 ## Demo narration
 

@@ -26,7 +26,7 @@ def check_downloads(site):
 def smoke(url):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True)
-        page = browser.new_page(viewport={"width": 1200, "height": 900})
+        page = browser.new_page(locale="en-US", viewport={"width": 1200, "height": 900})
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(url)
@@ -74,8 +74,23 @@ def smoke(url):
         first.fill("0.121")
         page.click("#run")
         expect(page.locator("#stat")).to_contain_text("Edited scenario")
+        before = [area.input_value() for area in editors.all()]
+        page.click("#lang")
+        expect(summary).to_have_text("已核对 1 格 · 1 格待复核")
+        expect(page.locator("#stat")).to_contain_text("模拟情景")
+        assert [area.input_value() for area in editors.all()] == before
+        assert first.input_value() == "0.121"
+        expect(page.locator("#run")).to_have_text("▶ 开始核对")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 375
         page.click("#reset")
         expect(page.locator("#stat")).to_contain_text("0.0175325 → 0.018")
+        expect(page.locator("#explain")).to_contain_text("样本标准差")
+        editors.last.fill("id,Score,Score")
+        page.click("#run")
+        expect(summary).to_contain_text("CSV 列名必须唯一")
+        page.click("#lang")
+        expect(summary).to_contain_text("unique CSV header")
+        assert editors.last.input_value() == "id,Score,Score"
         assert not errors, errors
         assert not [r for r in requests if not r.startswith("blob:")], requests
         browser.close()

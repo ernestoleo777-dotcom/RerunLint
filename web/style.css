@@ -379,3 +379,12 @@ footer a {
 #workflow summary {cursor:pointer;color:var(--ink);font-weight:600}
 @media(max-width:900px){#seeds{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:450px){#case{padding:12px}#seeds{gap:5px}#seeds a{font-size:10px}#seeds input{font-size:12px;padding:7px 0}}
+#lang {color:var(--ink); padding:6px 10px; font-size:13px}
+:lang(zh) h1, :lang(zh) h2 {letter-spacing:0}
+@media(max-width:460px){
+  nav {gap:8px}
+  nav strong {font-size:17px;gap:6px}
+  nav strong svg {width:28px}
+  nav .outline,#lang {padding:6px}
+}
+@media(max-width:380px){nav a:not(.outline){display:none}}

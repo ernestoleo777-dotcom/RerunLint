@@ -13,6 +13,7 @@ for (const file of [
 for (const file of [
   "icon.svg",
   "style.css",
+  "language.js",
   "app.js",
   "worker.js",
 ])

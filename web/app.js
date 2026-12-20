@@ -40,7 +40,7 @@ let cells = [],
   limit = 80;
 function clear(message) {
   cells = [];
-  $("summary").textContent = message;
+  label("summary", message);
   $("results").replaceChildren();
   $("save").disabled = $("issues").disabled = $("more").hidden = true;
 }
@@ -49,7 +49,7 @@ function dirty() {
   $("example").value = "custom";
   $("case").hidden = true;
   $("openCase").hidden = false;
-  if (location.hash === "#pullm") history.replaceState(null, "", location.pathname);
+  if (location.hash === "#pullm") history.replaceState(null, "", location.pathname + location.search);
   clear("Inputs changed · Run again to compare");
 }
 const editors = ["LaTeX table", "CSV results"].map((name, i) => {
@@ -65,14 +65,14 @@ const editors = ["LaTeX table", "CSV results"].map((name, i) => {
     const item = file.files[0];
     file.value = "";
     if (!item) return;
-    if (item.size > 2000000) return alert("Choose a file up to 2 MB.");
+    if (item.size > 2000000) return alert(t("Choose a file up to 2 MB."));
     try {
       area.value = new TextDecoder("utf-8", { fatal: true }).decode(
         await item.arrayBuffer(),
       );
       area.dispatchEvent(new Event("input"));
     } catch {
-      alert("Could not read this UTF-8 file.");
+      alert(t("Could not read this UTF-8 file."));
     }
   };
   area.oninput = () => {
@@ -101,7 +101,7 @@ function grid(labels, cell) {
   row.className = cell ? "grid" : "grid head";
   for (const label of labels) {
     const span = document.createElement("span");
-    span.textContent = label;
+    span.textContent = cell ? label : t(label);
     row.append(span);
   }
   if (cell) {
@@ -125,6 +125,7 @@ function render() {
   const view =
     $("issues").getAttribute("aria-pressed") === "true" ? issues : cells;
   $("summary").textContent =
+    zh ? "已核对 " + cells.length + " 格 · " + issues.length + " 格待复核" :
     cells.length + (cells.length === 1 ? " cell checked · " : " cells checked · ") + issues.length + " to review";
   const results = $("results");
   results.replaceChildren(
@@ -134,7 +135,7 @@ function render() {
     results.append(
       grid(
         [
-          c.status.toLowerCase().replace("_", " "),
+          t(c.status.toLowerCase().replace("_", " ")),
           c.row,
           c.metric,
           c.printed,
@@ -148,7 +149,7 @@ function render() {
   if (!view.length)
     results.replaceChildren(
       Object.assign(document.createElement("p"), {
-        textContent: "No issues to review.",
+        textContent: t("No issues to review."),
       }),
     );
   $("more").hidden = view.length <= limit;
@@ -186,8 +187,8 @@ function sample(name) {
   $("case").hidden = name !== "pullm";
   $("openCase").hidden = name === "pullm";
   if (name === "pullm") {
-    $("stat").textContent = "";
-    $("explain").textContent = "";
+    label("stat", "");
+    label("explain", "");
     history.replaceState(null, "", "#pullm");
     resetSeeds();
   }
@@ -200,11 +201,11 @@ $("percent").onchange = dirty;
 let engine, timer;
 function controls() {
   $("run").disabled = busy || !ready;
-  $("run").textContent = busy
+  label("run", busy
     ? "Checking…"
     : ready
       ? "▶  Run check"
-      : "Loading Python…";
+      : "Loading Python…");
   $("example").disabled = busy;
   for (const el of document.querySelectorAll("#case button")) el.disabled = busy || !ready;
   $("openCase").disabled = busy;
@@ -216,7 +217,7 @@ function failure() {
   controls();
   clear("Engine unavailable or timed out. Retry or use the CLI.");
   $("run").disabled = false;
-  $("run").textContent = "Retry";
+  label("run", "Retry");
 }
 function start() {
   controls();
@@ -236,13 +237,13 @@ function start() {
     controls();
     if (submitted !== revision) return;
     if (data.error) {
-      $("stat").textContent = "";
+      label("stat", "");
       return clear(data.error);
     }
     if (data.reference) {
       editors[1].value = data.reference;
-      $("stat").textContent = data.stat;
-      $("explain").textContent = data.explanation;
+      label("stat", data.stat);
+      label("explain", data.explanation);
     }
     cells = data.cells;
     limit = 80;
@@ -260,9 +261,9 @@ function run() {
   clear("Checking…");
   timer = setTimeout(failure, 15000);
   if (!$("case").hidden) {
-    $("stat").textContent = "Computing…";
+    label("stat", "Computing…");
     editors[1].value = "";
-    $("explain").textContent = "";
+    label("explain", "");
   }
   engine.postMessage({
     seeds: $("case").hidden ? null : seedInputs.map(el => el.value),
@@ -294,8 +295,8 @@ const seedInputs = paperCase.runs.lines.map((line, i) => {
   input.setAttribute("aria-label", "Seed " + (i + 1) + " AUC");
   input.oninput = () => {
     revision++;
-    $("stat").textContent = "Edited seeds · Click Run check to recompute";
-    $("explain").textContent = "";
+    label("stat", "Edited seeds · Click Run check to recompute");
+    label("explain", "");
     editors[1].value = "";
     clear("Seeds changed · Run again to compare");
   };
@@ -313,10 +314,28 @@ function resetSeeds() {
   chooseSource(false);
 }
 $("openCase").onclick = () => {
-  if ($("example").value !== "custom" || confirm("Replace the current inputs with the public example?")) sample("pullm");
+  if ($("example").value !== "custom" || confirm(t("Replace the current inputs with the public example?"))) sample("pullm");
 };
 $("reset").onclick = () => { resetSeeds(); run(); };
 $("runs").onclick = () => { chooseSource(false); run(); };
 $("published").onclick = () => { chooseSource(true); run(); };
+const messages = new Map();
+function label(id, text) {
+  messages.set(id, text);
+  $(id).textContent = t(text);
+}
+const translateStatic = bindInterface();
+$("lang").onclick = () => {
+  zh = !zh;
+  const language = zh ? "zh" : "en";
+  try { localStorage.setItem("rerunlint-language", language); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set("lang", language);
+  history.replaceState(null, "", url);
+  translateStatic();
+  for (const [id, text] of messages) $(id).textContent = t(text);
+  if (cells.length) render();
+};
+translateStatic();
 sample(location.hash === "#pullm" ? "pullm" : "basic");
 start();

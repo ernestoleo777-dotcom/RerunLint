@@ -2,6 +2,13 @@
 
 [Open the live checker](https://ernestoleo777-dotcom.github.io/RerunLint/) · The example runs automatically. Your files stay in the browser.
 
+[中文网页](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh) · [English](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=en)
+
+Switch languages from the header without resetting your edits or results.
+The URL language takes precedence over a saved preference and browser locale.
+Only the language preference is saved. CSV keys, source values and JSON
+status codes stay unchanged.
+
 ![Example check showing a stale accuracy value on TeX line 6](preview.png)
 
 From this folder with a Git checkout, Node.js 20+ and Python 3.10+ installed, run
