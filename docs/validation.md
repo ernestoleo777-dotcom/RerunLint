@@ -1,4 +1,4 @@
-# What the checker found in two public papers
+# What the checker found in three public papers
 
 A match means that a displayed value agrees at the precision printed in the
 paper. For these checks we used saved runs, with no model training and no
@@ -10,6 +10,7 @@ They are examples of compatibility, not an independent estimate of accuracy.
 | PULLM, recomputed from individual runs | 648 | 553 | 86 | 9 |
 | PULLM, same cells against published summaries | 648 | 648 | 0 | 0 |
 | Developmental World Models, recomputed from seed JSON | 21 | 14 | 0 | 7 |
+| Embedder’s Dilemma, recomputed from per-task scores | 216 | 216 | 0 | 0 |
 
 ### [PULLM supplement](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex)
 
@@ -38,10 +39,21 @@ and two-sided Welch p-values at the last checkpoint. All 14 numbers matched.
 The seven sample-count pairs such as 5/5 are left unresolved because they
 are neither individual numeric measurements nor mean ± SD values.
 
+### [Embedder’s Dilemma](https://github.com/embeddings-benchmark/embedders-dilemma/blob/12205e1582f7522efc9e3e55487cba3fee83d36f/tables/full_results_by_category.tex)
+
+We used [saved task scores](https://github.com/embeddings-benchmark/embedders-dilemma/blob/12205e1582f7522efc9e3e55487cba3fee83d36f/data/scores.csv)
+for the 36 models with all 37 tasks (1,332 of 1,450 rows). Seven incomplete
+models were outside the table. We computed the mean within each of the five
+categories, then the unweighted mean of those five means. We converted these
+values to percentages and checked all 216 displayed numbers. The adapter
+[links model IDs to labels](../tools/embedding_models.json) and removes
+rank and model type, keeping original TeX lines. Rank, bolding and individual
+predictions were not checked. These are task-level scores, not raw predictions.
+
 ### Replay
 
 From the RerunLint checkout with SciPy installed, run the following command.
-It fetches 24 data and TeX files (under 1 MiB total) from the pinned GitHub
+It fetches 26 data and TeX files (under 1 MiB total) from the pinned GitHub
 commits, checks each against [its SHA-256](../tools/paired_papers.sha256)
 and removes the temporary inputs on exit. It never runs upstream code.
 
@@ -60,14 +72,18 @@ the paper. This is a reason to request more precision before claiming an error.
 
 #### Offline replay
 
-Use local copies of the two linked repositories at the commits below. Place
-them under a common parent as pullm and developmental-world-models.
+Use local copies of the linked repositories at the commits below. Place
+them under a common parent as pullm, developmental-world-models and
+embedders-dilemma. The last directory needs only data/scores.csv and
+tables/full_results_by_category.tex. Omitting that directory replays the
+original two projects with a notice on stderr.
 Only paper/supplement.tex and the two outputs CSVs are needed for pullm.
 For the second project, use papers/world-models/arxiv/main.tex and
 results/{adult_scratch,curriculum_only,grown,growth_only}/seed0 through seed4
 with their metrics.json files. Local mode reads your files as supplied without downloading or checking hashes.
 
 ```text
+embedders-dilemma           12205e1582f7522efc9e3e55487cba3fee83d36f
 pullm                        ed2955844ab744742c1c73bafa6f39c263a76263
 developmental-world-models   f198977cdceb3fecdb490e0074272e6dddef589d
 ```
@@ -85,13 +101,14 @@ We used the same corpus for development and comparison. No reference CSV
 is provided. A table counts as parsed if the checker returns a cell report
 using an empty reference body. The values remain unresolved by design.
 
-| Layout | Tables | Before (f2c945e) | Now | Newly parsed | No longer parsed |
+| Layout | Tables | Before (1e10b50) | Now | Newly parsed | No longer parsed |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Simple | 27,655 | 17,199 | 18,515 | 1,378 | 62 |
-| Moderate | 10,647 | 1,416 | 3,426 | 2,361 | 351 |
-| Complex | 5,349 | 707 | 1,875 | 1,269 | 101 |
+| Simple | 27,655 | 18,515 | 18,924 | 412 | 3 |
+| Moderate | 10,647 | 3,426 | 5,334 | 1,909 | 1 |
+| Complex | 5,349 | 1,875 | 2,770 | 898 | 3 |
 
-Stricter handling of ambiguous header keys and spans can reject previously
-accepted tables. A further 880 tables produced different reports while
-remaining parseable. These counts measure coverage only. Inspect extracted
-keys and line locations when adopting a new layout.
+Complex structural coverage rose from 35.05% to 51.79%. Overall coverage
+was 27,028 of 43,651 tables. Among tables parsed by both versions,
+15 reports changed (9 moderate, 6 complex). Seven tables that previously
+parsed are now rejected. A structural pass does not establish numeric
+accuracy. Inspect row keys and line numbers before trusting a new layout.

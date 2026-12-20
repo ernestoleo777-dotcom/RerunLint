@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: Apache-2.0
+const $ = (id) => document.getElementById(id);
+const basic = String.raw`\begin{tabular}{lrr}
+\toprule
+Model & Accuracy & F1 \\
+\midrule
+Base & 80.0 & 78.2 \\
+Ours & \textbf{83.0} & 81.5 \\
+\bottomrule
+\end{tabular}`;
+const samples = {
+  basic: [basic, "Model,Accuracy,F1\nBase,80.0,78.2\nOurs,81.0,81.5"],
+  group: [
+    String.raw`\begin{tabular}{lrr}
+\toprule
+Model & \multicolumn{2}{c}{Test} \\
+& Accuracy $\uparrow$ & Time $\downarrow$ \\
+\midrule
+Base & $81.0 \pm 0.3$ & \textbf{12} \\
+Ours & $\textbf{83.0 \pm 0.2}$ & 14 \\
+\bottomrule
+\end{tabular}`,
+    "Model,Test/Accuracy,Test/Time\nBase,81±0.3,12\nOurs,80.5±0.4,14",
+  ],
+  missing: [basic, "Model,Accuracy,F1\nBase,80,78.2"],
+  empty: ["", ""],
+};
+let cells = [],
+  revision = 0,
+  submitted = 0,
+  busy = false,
+  ready = false,
+  limit = 80;
+function clear(message) {
+  cells = [];
+  $("summary").textContent = message;
+  $("results").replaceChildren();
+  $("save").disabled = $("issues").disabled = $("more").hidden = true;
+}
+function dirty() {
+  revision++;
+  $("example").value = "custom";
+  clear("Inputs changed · Run again to compare");
+}
+const editors = ["LaTeX table", "CSV results"].map((name, i) => {
+  const box = $("editor").content.firstElementChild.cloneNode(true);
+  const area = box.querySelector("textarea"),
+    gutter = box.querySelector("pre");
+  box.querySelector("b").textContent = name;
+  area.setAttribute("aria-label", name);
+  const file = box.querySelector("input");
+  file.accept = i ? ".csv" : ".tex";
+  box.querySelector("button").onclick = () => file.click();
+  file.onchange = async () => {
+    const item = file.files[0];
+    file.value = "";
+    if (!item) return;
+    if (item.size > 2000000) return alert("Choose a file up to 2 MB.");
+    try {
+      area.value = new TextDecoder("utf-8", { fatal: true }).decode(
+        await item.arrayBuffer(),
+      );
+      area.dispatchEvent(new Event("input"));
+    } catch {
+      alert("Could not read this UTF-8 file.");
+    }
+  };
+  area.oninput = () => {
+    dirty();
+    const count = Math.min(10000, area.value.split("\n", 10000).length);
+    gutter.textContent = Array.from({ length: count }, (_, j) => j + 1).join(
+      "\n",
+    );
+  };
+  area.onscroll = () => {
+    gutter.scrollTop = area.scrollTop;
+  };
+  $("editors").append(box);
+  return area;
+});
+function jump(area, line) {
+  const rows = area.value.split("\n");
+  const start = rows.slice(0, line - 1).reduce((n, s) => n + s.length + 1, 0);
+  area.focus({ preventScroll: true });
+  area.setSelectionRange(start, start + rows[line - 1].length);
+  area.scrollTop = (line - 3) * parseFloat(getComputedStyle(area).lineHeight);
+  area.scrollIntoView({ block: "nearest" });
+}
+function grid(labels, cell) {
+  const row = document.createElement(cell ? "button" : "div");
+  row.className = cell ? "grid" : "grid head";
+  for (const label of labels) {
+    const span = document.createElement("span");
+    span.textContent = label;
+    row.append(span);
+  }
+  if (cell) {
+    row.firstChild.className = cell.status;
+    row.onclick = () => jump(editors[0], cell.line);
+    if (cell.csv_line) {
+      const csv = document.createElement("button");
+      csv.textContent = "CSV " + cell.csv_line;
+      csv.onclick = () => jump(editors[1], cell.csv_line);
+      row.lastChild.textContent = "TeX " + cell.line;
+      const group = document.createElement("div");
+      group.className = "pair";
+      group.append(row, csv);
+      return group;
+    }
+  }
+  return row;
+}
+function render() {
+  const issues = cells.filter((c) => c.status !== "MATCH");
+  const view =
+    $("issues").getAttribute("aria-pressed") === "true" ? issues : cells;
+  $("summary").textContent =
+    cells.length + " cells checked · " + issues.length + " to review";
+  const results = $("results");
+  results.replaceChildren(
+    grid(["Status", "Row", "Metric", "Printed", "CSV value", "Source"]),
+  );
+  for (const c of view.slice(0, limit)) {
+    results.append(
+      grid(
+        [
+          c.status.toLowerCase().replace("_", " "),
+          c.row,
+          c.metric,
+          c.printed,
+          c.result || "—",
+          "TeX " + c.line,
+        ],
+        c,
+      ),
+    );
+  }
+  if (!view.length)
+    results.replaceChildren(
+      Object.assign(document.createElement("p"), {
+        textContent: "No issues to review.",
+      }),
+    );
+  $("more").hidden = view.length <= limit;
+  $("save").disabled = $("issues").disabled = false;
+}
+$("more").onclick = () => {
+  limit += 80;
+  render();
+};
+$("issues").onclick = () => {
+  $("issues").setAttribute(
+    "aria-pressed",
+    String($("issues").getAttribute("aria-pressed") !== "true"),
+  );
+  limit = 80;
+  render();
+};
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(cells, null, 2)], { type: "application/json" }),
+  );
+  a.download = "rerunlint.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+function sample(name) {
+  editors.forEach((area, i) => {
+    area.value = samples[name][i];
+    area.dispatchEvent(new Event("input"));
+  });
+  $("example").value = name;
+  $("percent").checked = false;
+  $("issues").setAttribute("aria-pressed", "false");
+  if (name === "empty") clear("Paste a table and CSV to start");
+  else if (ready && !busy) run();
+  else clear("Preparing example…");
+}
+$("example").onchange = (e) => sample(e.target.value);
+$("percent").onchange = dirty;
+let engine, timer;
+function controls() {
+  $("run").disabled = busy || !ready;
+  $("run").textContent = busy
+    ? "Checking…"
+    : ready
+      ? "▶  Run check"
+      : "Loading Python…";
+  $("example").disabled = busy;
+}
+function failure() {
+  clearTimeout(timer);
+  engine.terminate();
+  ready = busy = false;
+  controls();
+  clear("Engine unavailable or timed out. Retry or use the CLI.");
+  $("run").disabled = false;
+  $("run").textContent = "Retry";
+}
+function start() {
+  controls();
+  engine = new Worker("worker.js");
+  engine.onerror = failure;
+  timer = setTimeout(failure, 90000);
+  engine.onmessage = ({ data }) => {
+    clearTimeout(timer);
+    if (data.failed) return failure();
+    if (data.ready) {
+      ready = true;
+      controls();
+      if ($("example").value !== "empty") run();
+      return;
+    }
+    busy = false;
+    controls();
+    if (submitted !== revision) return;
+    if (data.error) return clear(data.error);
+    cells = data.cells;
+    limit = 80;
+    render();
+  };
+}
+function run() {
+  if (busy) return;
+  if (!ready) return start();
+  if (editors.some((area) => new Blob([area.value]).size > 2000000))
+    return clear("Max 2 MB per input");
+  submitted = revision;
+  busy = true;
+  controls();
+  clear("Checking…");
+  timer = setTimeout(failure, 15000);
+  engine.postMessage({
+    tex: editors[0].value,
+    data: editors[1].value,
+    percent: $("percent").checked,
+  });
+}
+$("run").onclick = run;
+document.onkeydown = (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("run").click();
+};
+sample("basic");
+start();

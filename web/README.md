@@ -1,0 +1,30 @@
+# RerunLint playground
+
+![Example check showing a stale accuracy value on TeX line 6](preview.png)
+
+From this folder with Node.js 20+ and Python 3.10+ installed, run
+
+~~~sh
+npm ci --ignore-scripts
+node build.mjs
+python3 -m http.server 8391 --bind 127.0.0.1 --directory _site
+~~~
+
+Open [localhost](http://127.0.0.1:8391/). Change 83.0 on line 6 to
+81.0 and run the check again. Select a result to select the TeX row or
+use its CSV line button to inspect the reference. JSON includes all
+cells even when the issues filter is on. The demo inputs are synthetic.
+
+The site serves its own Python runtime and a copy of the CLI checker.
+The first load needs roughly 15 MiB before compression. A Web Worker
+runs the comparison with a 15-second limit. The app sends no input to
+a server. For sensitive files use a trusted local checkout and browser
+profile. The web UI supports UTF-8 files up to 2 MB each. Use the CLI for
+explicit ranking flags or automation.
+
+With Chrome and Python Playwright installed, run
+~~~sh
+python3 smoke.py
+~~~
+This checks browser/CLI parity, source navigation, edit and error states,
+mobile width and network activity after startup.

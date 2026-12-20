@@ -233,3 +233,48 @@ def test_x_columns_and_literal_escaped_ampersand():
     tex = TEX.replace("{tabular}", "{tabularx}").replace("{lrr}", r"{\textwidth}{Xrr}")
     tex = tex.replace("Base", r"A\&B")
     assert all(c["status"] == "MATCH" for c in compare(tex, CSV.replace("Base", r"A\&B")))
+
+
+def test_stacked_inner_table_sections_and_lines():
+    source = r"""\begin{tabular*}{0.9\linewidth}{@{\extracolsep{\fill}}lr}
+Model & \begin{tabular}[c]{@{}c@{}}Top\\
+one $\uparrow$\end{tabular} \\
+\multicolumn{2}{l}{Easy}\\
+Base & \textbf{8} \tabularnewline
+\multicolumn{2}{l}{Hard}\\
+Base & \textbf{5} \\
+\end{tabular*}"""
+    data = "Model,Top one\nEasy/Base,8\nHard/Base,5"
+    cells = compare(source, data)
+    assert [(c["line"], c["status"], c["best"]) for c in cells] == [
+        (5, "MATCH", True), (7, "MATCH", True)]
+    for bad in [source.replace("@{}c", "@{}cc"), source.replace("Top", "Top &"),
+                source.replace("Hard", "Easy"), source.replace("Hard", "42")]:
+        with pytest.raises(ValueError):
+            compare(bad, data)
+
+
+def test_hierarchical_groups_and_shared_value():
+    source = r"""\begin{tabular}{lllrr}
+\multicolumn{2}{c}{\multirow{2}{*}{Dataset}} & \multirow{2}{*}{Model} & \multicolumn{2}{c}{Test} \\
+\multicolumn{2}{c}{} & & A & B \\
+\multirow{2}{*}{X} & \multirow{2}{*}[0.5ex]{Y} & M & 1 & \multirow{2}{*}{3} \\
+ & & N & 2 & \\
+\end{tabular}"""
+    data = "id,Test/A,Test/B\nX/Y/M,1,3\nX/Y/N,4,3"
+    assert [c["status"] for c in compare(source, data)] == [
+        "MATCH", "UNRESOLVED", "MISMATCH", "UNRESOLVED"]
+    for bad in [source.replace(" & & N", " & Z & N"), source.replace("2 & ", "2 & 3"),
+                source.replace("{2}{*}{X}", "{3}{*}{X}")]:
+        with pytest.raises(ValueError):
+            compare(bad, data)
+
+
+def test_group_heading_cannot_swallow_measurement():
+    source = r"""\begin{tabular}{llr}
+\multicolumn{2}{c}{Setting} & Score \\
+A & Base & 4 \\
+B & Other & 3 \\
+\end{tabular}"""
+    with pytest.raises(ValueError):
+        compare(source, "id,Score\nB,3\n")

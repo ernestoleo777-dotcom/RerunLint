@@ -20,6 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from research_audit_kit.paper import compare  # noqa: E402
 
 SOURCES = {
+    "embedders-dilemma": (
+        "embeddings-benchmark/embedders-dilemma", "12205e1582f7522efc9e3e55487cba3fee83d36f"
+    ),
     "pullm": ("kapacc/pullm", "ed2955844ab744742c1c73bafa6f39c263a76263"),
     "developmental-world-models": (
         "pikulsomesh/developmental-world-models",
@@ -43,8 +46,8 @@ def manifest():
         ):
             raise ValueError(f"Invalid input manifest entry {name}")
         entries[path] = digest
-    if len(entries) != 24:
-        raise ValueError("Expected 24 inputs")
+    if len(entries) != 26:
+        raise ValueError("Expected 26 inputs")
     return entries
 
 
@@ -244,12 +247,56 @@ def world(root):
     )
 
 
+def embeddings(root):
+    """Project rank/type out of the table and aggregate the 37 saved task scores."""
+    aliases = json.loads(Path(__file__).with_name("embedding_models.json").read_text())
+    categories = {"Classification": 8, "Clustering": 9, "STS": 10,
+                  "PairClassification": 4, "Retrieval": 6}
+    scores = defaultdict(dict)
+    with (root / "data/scores.csv").open(encoding="utf8") as stream:
+        for record in csv.DictReader(stream):
+            runs = scores[record["model"]]
+            task = record["task"]
+            if task in runs:
+                raise ValueError("Duplicate model/task")
+            runs[task] = (record["task_category"], Decimal(record["score"]))
+    if {m for m in scores if len(scores[m]) >= 37} != set(aliases):
+        raise ValueError("Unexpected complete model set")
+    rows = [["model", "Cls (8)", "Clust (9)", "STS (10)", "PairCls (4)", "Retr (6)", "Overall"]]
+    tasks = None
+    for model, label in aliases.items():
+        runs = scores[model]
+        schema = {task: cat for task, (cat, _) in runs.items()}
+        if Counter(schema.values()) != categories or (tasks is not None and tasks != schema):
+            raise ValueError("Unexpected task or category assignment")
+        tasks = schema
+        means = [stats.mean(v for c, v in runs.values() if c == category)
+                 for category in categories]
+        rows.append([label] + [f"{v * 100:.16f}" for v in [*means, stats.mean(means)]])
+    tex = (root / "tables/full_results_by_category.tex").read_text(encoding="utf8")
+    lines = tex.replace(r"\begin{tabular}{rlccccccc}", r"\begin{tabular}{lcccccc}").splitlines()
+    for i, line in enumerate(lines):
+        if "&" in line:
+            parts = line.split("&")
+            if len(parts) != 9:
+                raise ValueError("Unexpected embedding table layout")
+            lines[i] = "&".join([parts[1], *parts[3:]])
+    cells = check("\n".join(lines), rows, 216, 0, "tab:full_results_by_category")
+    if {cell["row"] for cell in cells} != set(aliases.values()):
+        raise ValueError("Unexpected model labels")
+    yield "embedders-dilemma/tasks", cells
+
+
 def replay(root, as_json):
     reports = {}
     for reader, folder, tex in [
         (pullm, "pullm", "paper/supplement.tex"),
         (world, "developmental-world-models", "papers/world-models/arxiv/main.tex"),
+        (embeddings, "embedders-dilemma", "tables/full_results_by_category.tex"),
     ]:
+        if reader is embeddings and not (root / folder).exists():
+            print("Skipping optional embedders-dilemma checkout", file=sys.stderr)
+            continue
         for name, cells in reader(root / folder):
             reports[name] = {
                 "source": f"{folder}/{tex}",
@@ -267,7 +314,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument(
-        "root", nargs="?", type=Path, help="Parent of both local checkouts"
+        "root", nargs="?", type=Path, help="Parent of local checkouts"
     )
     inputs.add_argument(
         "--fetch", action="store_true", help="Download and verify pinned inputs"

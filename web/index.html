@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <title>RerunLint · Table checker</title>
+  <link rel="icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <nav>
+      <strong
+        ><svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#5744d9" />
+          <path
+            d="M10 24V10H20a5 5 0 0 1 0 10H16l5 6 8-11"
+            fill="none"
+            stroke="white"
+            stroke-width="3"
+            stroke-linejoin="round"
+          /></svg
+        >RerunLint</strong
+      >
+      <a
+        href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/paper.md"
+        >Guide ↗</a
+      ><a
+        class="outline"
+        href="https://github.com/ernestoleo777-dotcom/RerunLint"
+        >☆ GitHub</a
+      >
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <h1>Check your table<span>.</span></h1>
+        <p>
+          Compare LaTeX with your latest CSV. Select a finding to jump to the
+          source.
+        </p>
+      </div>
+      <select id="example" aria-label="Load example">
+        <option value="basic">Example · Stale result</option>
+        <option value="group">Example · Mean ± SD</option>
+        <option value="missing">Example · Missing row</option>
+        <option value="empty">Clear both editors</option>
+        <option value="custom" disabled>Custom inputs</option>
+      </select>
+    </div>
+    <section id="editors" aria-label="Source files"></section>
+    <div class="actions">
+      <button id="run" disabled>Loading Python…</button
+      ><label><input id="percent" type="checkbox" /> CSV fractions → %</label
+      ><small>On-device only · No uploads</small>
+    </div>
+    <section id="report" aria-label="Comparison results">
+      <div class="bar">
+        <h2 id="summary" aria-live="polite">Starting the checker…</h2>
+        <button id="issues" aria-pressed="false" disabled>Issues only</button
+        ><button id="save" disabled>↓ JSON</button>
+      </div>
+      <div id="results"></div>
+      <button id="more" hidden>Show more</button>
+    </section>
+    <footer>
+      Literal tables only · 2 MB per file · Ctrl / ⌘ + Enter to run<br />Powered
+      by <a href="https://pyodide.org/">Pyodide</a> (<a
+        href="https://github.com/pyodide/pyodide/tree/0.27.7"
+        >source</a
+      >) and the
+      <a
+        href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/src/research_audit_kit/paper.py"
+        >RerunLint CLI engine</a
+      >.
+    </footer>
+  </main>
+  <template id="editor"
+    ><article>
+      <div class="heading">
+        <b></b><button>Open file…</button><input type="file" hidden />
+      </div>
+      <div class="code">
+        <pre aria-hidden="true"></pre>
+        <textarea
+          spellcheck="false"
+          autocomplete="off"
+          wrap="off"
+          autocapitalize="off"
+        ></textarea>
+      </div></article
+  ></template>
+  <script src="app.js"></script>
+</html>
