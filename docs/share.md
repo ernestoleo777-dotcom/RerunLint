@@ -34,7 +34,7 @@ If it misses a layout, [send a tiny example with invented numbers](https://githu
 The recording uses the [PULLM supplement](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35)
 and [saved scores](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/outputs/benchmark_runs.csv).
 The short TeX example is adapted. Describe the discrepancy as a review prompt.
-The 878 controlled edits in the validation report measure detection on selected
+The 1,163 controlled edits in the validation report measure detection on selected
 cells, not accuracy across papers.
 
 ## Interactive rounding demo
@@ -47,3 +47,12 @@ when sharing and distinguish the constructed example from original data.
 [中文演示](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#precision)。
 先展开一组可以复算的成绩，再切到修改过标准差的对照组。只有第一组来自论文，
 示例中的高精度成绩由程序构造。
+
+## Trace a source · 溯源演示
+
+[Open CRC-GAD](https://ernestoleo777-dotcom.github.io/RerunLint/#evidence/crc/seeds/f98c792b00900443).
+Search for `main_results.csv#L17`. Which seven table entries use this record?
+Open the last entry to see the maximum absolute gap across four levels.
+
+[中文演示](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#evidence/crc/seeds/f98c792b00900443)。
+搜 `main_results.csv#L17`，可以反查到依赖这行记录的七格。点下一页查看跨四个水平的最大绝对偏差。

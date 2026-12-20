@@ -6,6 +6,8 @@
 
 [English](README.md) · [命令行与 GitHub Action](docs/paper.md) · [真实论文复验](docs/validation.md) · [本地部署](web/README.md)
 
+[**追溯 5 个公开项目中的 1,182 个表格位置 →**](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#evidence) 切换逐次实验与作者汇总，定位原始记录，分享单格复验链接。
+
 [**差异能用舍入解释吗？**](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#precision) 十次成绩算出标准差 `0.018`，论文写的是 `0.017`。试着改成 `0.019`，看看结论为什么会变。[用 `rak precision` 复验](docs/precision.md)。
 
 打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **开始核对**，待复核项就会从 1 变成 0。
@@ -20,7 +22,7 @@
 
 PULLM 的 648 个单元格全部与公开汇总表一致。换用已舍入的逐次实验记录重算，就出现 86 处差异和 9 处无法判定的结果。遇到这种情况，先核对原始精度，再判断论文是否需要修改。
 
-[查看三篇论文的复验结果与局限](docs/validation.md) · [查看均值、标准差与最优值演示](docs/paper-review.gif) · [分组表格示例](examples/paper/grouped.tex)
+[查看五个项目的复验结果与局限](docs/validation.md) · [查看均值、标准差与最优值演示](docs/paper-review.gif) · [分组表格示例](examples/paper/grouped.tex)
 
 安装 SciPy 后，在仓库根目录运行以下命令即可复验。
 

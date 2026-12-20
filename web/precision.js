@@ -87,12 +87,17 @@ function initLab() {
     clearLab("Loading Python…");
     if (ready) assess();
   }
-  function mode(show) {
+  function mode(show, trace = false) {
     if (busy) return;
     lab.hidden = !show;
-    $("checker").hidden = show;
-    $("tablesMode").setAttribute("aria-pressed", String(!show));
+    $("checker").hidden = show || trace;
+    $("atlas").hidden = !trace;
+    $("workflow").hidden = trace;
+    document.querySelector("footer").hidden = trace;
+    $("traceMode").setAttribute("aria-pressed", String(trace));
+    $("tablesMode").setAttribute("aria-pressed", String(!show && !trace));
     $("labMode").setAttribute("aria-pressed", String(show));
+    if (trace) return traceView.refresh();
     const hash = show ? "#precision" : $("example").value === "pullm" ? "#pullm" : "";
     history.replaceState(null, "", location.pathname + location.search + hash);
     if (ready && show && !labResult) assess();
@@ -107,6 +112,15 @@ function initLab() {
   $("preset").onchange = preset;
   $("labMode").onclick = () => mode(true);
   $("tablesMode").onclick = () => mode(false);
+  $("traceMode").onclick = () => mode(false, true);
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#evidence")) {
+      traceView.reset(location.hash.slice("#evidence/".length));
+      mode(false, true);
+    } else if (location.hash === "#precision" || !location.hash) {
+      mode(location.hash === "#precision");
+    }
+  });
   preset();
-  mode(location.hash === "#precision");
+  mode(location.hash === "#precision", /^#evidence(?:$|\/)/.test(location.hash));
 }

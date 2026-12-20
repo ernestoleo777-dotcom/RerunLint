@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -21,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from research_audit_kit.paper import compare  # noqa: E402
 
 SOURCES = {
+    "crc": ("Amaanullakhan/CRC_GAD", "95e52ef24b0dfb38bcdd8e77dbc8e8e72b057677"),
+    "copula": ("JordanEckert/Copula-Comparisons", "ad3a4ec97c8e19b6990281d21fc556d8d9c46b58"),
     "embedders-dilemma": (
         "embeddings-benchmark/embedders-dilemma", "12205e1582f7522efc9e3e55487cba3fee83d36f"
     ),
@@ -47,8 +50,8 @@ def manifest():
         ):
             raise ValueError(f"Invalid input manifest entry {name}")
         entries[path] = digest
-    if len(entries) != 26:
-        raise ValueError("Expected 26 inputs")
+    if len(entries) != 30:
+        raise ValueError("Expected 30 inputs")
     return entries
 
 
@@ -86,7 +89,7 @@ def challenge(source, data, cells):
         if cell["status"] != "MATCH":
             continue
         line = cell["line"] - 1
-        # These three adapters use one physical line per data row and no body spans.
+        # These adapters use one physical line per data row and no body spans.
         fields = lines[line].split("&")
         column = 1 + sum(c["line"] == cell["line"] for c in cells[:idx])
         if column >= len(fields) or cell["printed"] not in fields[column]:
@@ -201,7 +204,14 @@ def pullm(root, trials=None):
             batch = check(table, rows, 54, offset, f"tab:details_{strategy}_{dataset}",
                           trials if reference == "summary" else None)
             for cell in batch:
-                cell["reference"] = trace[cell["row"], cell["metric"]]
+                ref = trace[cell["row"], cell["metric"]]
+                cell["reference"] = ref
+                cell["dataset"] = dataset
+                field = ref["field"]
+                if reference == "summary":
+                    field = f"{field}_mean,{field}_std"
+                cell["evidence"] = dict(operation="sample" if reference == "runs" else "summary",
+                                        inputs=[(ref["file"], line, field) for line in ref["lines"]])
             cells.extend(batch)
         yield "pullm/" + reference, cells
 
@@ -295,10 +305,24 @@ def world(root, trials=None):
         g = (stats.mean(a) - stats.mean(b)) / pooled * (1 - 3 / 31)
         p = ttest_ind(a, b, equal_var=False).pvalue
         rows.append([name, f"{g:.16f}", f"{p:.16f}", f"{len(a)}/{len(b)}"])
-    yield (
-        "world-models/runs",
-        check(table, rows, 21, tex.count("\n", 0, start), "Planned comparisons", trials),
-    )
+    cells = check(table, rows, 21, tex.count("\n", 0, start), "Planned comparisons", trials)
+    traces = {}
+    for name, a, b, sense, test, field in comparisons:
+        refs = []
+        for regime in (a, b):
+            for i, record in enumerate(data[regime]):
+                index = len(record["senses"][sense][regime]) - 1
+                refs.append((f"results/{regime}/seed{i}/metrics.json", None,
+                             f"/senses/{sense}/{regime}/{index}/{test}/{field}"))
+        traces[name] = (sense, refs)
+    traces[groups[-1][0]] = ("tracking", [
+        (f"results/grown/seed{i}/metrics.json", None, f"/fusion/12/occluded_tracking/{model}/x_r2")
+        for model in ("fused", "vision_memory") for i in range(5)])
+    for c in cells:
+        c["dataset"], refs = traces[c["row"]]
+        c["evidence"] = dict(operation={"hedges' g": "hedges", "p (welch)": "welch", "n": "count"}[c["metric"]],
+                             inputs=refs)
+    yield "world-models/runs", cells
 
 
 def embeddings(root, trials=None):
@@ -306,13 +330,16 @@ def embeddings(root, trials=None):
     aliases = json.loads(Path(__file__).with_name("embedding_models.json").read_text())
     categories = {"Classification": 8, "Clustering": 9, "STS": 10,
                   "PairClassification": 4, "Retrieval": 6}
+    locations = defaultdict(list)
     scores = defaultdict(dict)
     with (root / "data/scores.csv").open(encoding="utf8") as stream:
-        for record in csv.DictReader(stream):
+        reader = csv.DictReader(stream)
+        for record in reader:
             runs = scores[record["model"]]
             task = record["task"]
             if task in runs:
                 raise ValueError("Duplicate model/task")
+            locations[record["model"]].append((record["task_category"], reader.line_num, task))
             runs[task] = (record["task_category"], Decimal(record["score"]))
     if {m for m in scores if len(scores[m]) >= 37} != set(aliases):
         raise ValueError("Unexpected complete model set")
@@ -338,7 +365,99 @@ def embeddings(root, trials=None):
     cells = check("\n".join(lines), rows, 216, 0, "tab:full_results_by_category", trials)
     if {cell["row"] for cell in cells} != set(aliases.values()):
         raise ValueError("Unexpected model labels")
+    by_label = {label: locations[m] for m, label in aliases.items()}
+    names = dict(zip(("cls (8)", "clust (9)", "sts (10)", "paircls (4)", "retr (6)"), categories))
+    for c in cells:
+        group = names.get(c["metric"])
+        if not group and c["metric"] != "overall":
+            raise ValueError("Unknown task category")
+        c["dataset"] = group or "Overall"
+        c["evidence"] = dict(operation="percent" if group else "macro",
+                             inputs=[("data/scores.csv", line, f"score · {cat} · {task}")
+                                     for cat, line, task in by_label[c["row"]] if not group or cat == group])
     yield "embedders-dilemma/tasks", cells
+
+
+def crc(root, trials=None):
+    path = "results/main_results.csv"
+    datasets = ["cora", "citeseer", "pubmed", "acm", "blogcatalog", "flickr"]
+    runs = defaultdict(dict)
+    with (root / path).open(encoding="utf8") as stream:
+        reader = csv.DictReader(stream)
+        for r in reader:
+            key, seed = r["dataset"], r["seed"]
+            if seed in runs[key]:
+                raise ValueError("Duplicate CRC seed")
+            runs[key][seed] = (reader.line_num, r)
+    if set(runs) != set(datasets) or any(set(v) != set("01234") for v in runs.values()):
+        raise ValueError("Expected five CRC seeds in six datasets")
+    fields = {
+        "CoLA raw AUC": ["raw_auc_all"], "CRC-GAD conf. AUC": ["conformal_auc"],
+        "FPR@0.05": ["fpr@0.05"], "TPR@0.05": ["tpr@0.05"],
+        "Flagged@0.05": ["flagged@0.05"], "Theory flagged@0.05": ["theory_max_flagged@0.05"],
+        "Max ID gap": ["identity_gap@" + a for a in ("0.01", "0.02", "0.05", "0.1")],
+    }
+    rows = [["Metric", *datasets]]
+    for label, keys in fields.items():
+        row = [label]
+        for dataset in datasets:
+            values = [Decimal(r[k]) for _, r in runs[dataset].values() for k in keys]
+            row.append(f"{stats.mean(values):.16f}±{stats.pstdev(values):.16f}"
+                       if len(keys) == 1 else f"{max(map(abs, values)):.16e}")
+        rows.append(row)
+    tex = (root / "paper/generated/main_results.tex").read_text().replace(r"conf.\ ", "conf. ")
+    cells = check(tex, rows, 42, 0, "CRC-GAD", trials)
+    for c in cells:
+        keys = fields[c["row"]]
+        c["dataset"] = c["metric"]
+        c["evidence"] = dict(operation="population" if len(keys) == 1 else "max_abs",
+                             inputs=[(path, line, ",".join(keys)) for line, _ in runs[c["metric"]].values()])
+    yield "crc/seeds", cells
+
+
+def copula(root, trials=None):
+    path = "results/benchmarks/benchmark_results.json"
+    raw = (root / path).read_text()
+    data = json.loads(raw, parse_float=Decimal, parse_constant=lambda _: None)
+    # Map the pretty-printed JSON scalar back to a physical line, including NaNs.
+    lines = {}
+    for i, line in enumerate(raw.splitlines(), 1):
+        if m := re.match(r'^  "([^"]+)": \{', line):
+            key = m[1]
+        elif m := re.match(r'^    "([^"]+)": ', line):
+            lines[key, m[1]] = i
+    models = dict(Real="real", DDPM="tabddpm", CTAB="ctabgan", TVAE="tvae",
+                  Vine="vine_copula", Gauss="gaussian_copula", Chkb="checkerboard_copula",
+                  Beta="beta_copula")
+    models["CTAB+"] = "ctabgan_plus"
+    tex = (root / "results/paper/table_p2_corr.tex").read_text().splitlines()
+    headers = [v.strip() for v in tex[6].rstrip("\\").split("&")]
+    if headers[:3] != ["Dataset", "Task", "Real"] or headers[3:11] != headers[11:] or len(headers) != 19:
+        raise ValueError("Unexpected Copula table header")
+    labels = [("p2" if i < 9 else "corr_l2") + "/" + name for i, name in enumerate(headers[2:])]
+    rows = [["Dataset", *labels]]
+    refs = {}
+    # Flatten the two header groups and remove the categorical Task column only.
+    table = [r"\begin{tabular}{l" + "r" * 17 + "}", " & ".join(rows[0]) + r" \\"]
+    for line in tex[8:23]:
+        name, _, *values = map(str.strip, line.split("&"))
+        table.append(" & ".join([name, *values]))
+        row = [name]
+        for label in labels:
+            metric, model = label.split("/")
+            field = models[model] + "_" + metric + "_mean"
+            v = data[name].get(field)
+            row.append("" if v is None else f"{v:.16f}")
+            refs[name, label.casefold()] = (path, lines.get((name, field)), f"/{name}/{field}")
+        rows.append(row)
+    if set(data) != {r[0] for r in rows[1:]} or len(data) != 15:
+        raise ValueError("Unexpected Copula datasets")
+    cells = check("\n".join(table + [r"\end{tabular}"]), rows, 255, 6, "P2 and CorrL2", trials)
+    for c in cells:
+        ref = refs[c["row"], c["metric"]]
+        c["dataset"] = c["row"]
+        c["evidence"] = dict(operation="summary" if c["result"] else "unavailable", inputs=[ref])
+    yield "copula/summary", cells
 
 
 def fingerprint(cells):
@@ -386,6 +505,81 @@ def verify_precision(cells):
           "Excluded 582/582 shifted SD controls.", file=sys.stderr)
 
 
+def evidence_index(reports):
+    """Compact public index of source locations. No uploaded data or per-seed arrays."""
+    digests = manifest()
+    files, refs, cases = {}, {}, {}
+    for name, report in reports.items():
+        folder, tex = report["source"].split("/", 1)
+        repo, commit = SOURCES[folder]
+        files[name] = dict(repo=repo, commit=commit, tex=tex, sha256={
+            path.relative_to(folder).as_posix(): digest for path, digest in digests.items()
+            if path.parts[0] == folder
+        })
+        for cell in report["cells"]:
+            evidence = cell["evidence"]
+            indexes = []
+            for path, line, field in evidence["inputs"]:
+                if path not in files[name]["sha256"] or (line is not None and line < 1) or not field:
+                    raise ValueError("Invalid evidence source")
+                key = (name, path, line, field)
+                indexes.append(refs.setdefault(key, len(refs)))
+            if not indexes or len(set(indexes)) != len(indexes):
+                raise ValueError("Missing or duplicate input")
+            # The same printed cell may have several independent reference routes.
+            location = [repo, commit, tex, cell["table"], cell["line"], cell["row"], cell["metric"]]
+            anchor = hashlib.sha256(json.dumps(location).encode()).hexdigest()[:16]
+            uid = name + "/" + anchor
+            if uid in cases:
+                raise ValueError("Duplicate evidence route")
+            value = cell["result"]
+            if name == "world-models/runs" and cell["metric"] != "n":
+                value = format(float(value), ".12g")
+            cases[uid] = [cell["dataset"], cell["table"], cell["line"], cell["row"], cell["metric"],
+                          cell["printed"], value, cell["status"], evidence["operation"], indexes,
+                          cell.get("precision", {}).get("status")]
+    return dict(files=files, refs=list(refs), cases=cases)
+
+
+def verify_locations(root, reports):
+    """Resolve the source locators independently against the pinned raw bytes."""
+    cache = {}
+    for report in reports.values():
+        folder = root / report["source"].split("/")[0]
+        tex = (root / report["source"]).read_text().splitlines()
+        for c in report["cells"]:
+            if c["printed"] not in tex[c["line"] - 1]:
+                raise ValueError("Wrong TeX locator")
+            for path, line, field in c["evidence"]["inputs"]:
+                source = folder / path
+                if source not in cache:
+                    raw = source.read_text()
+                    if path.endswith(".csv"):
+                        reader = csv.DictReader(io.StringIO(raw))
+                        cache[source] = {reader.line_num: row for row in reader}
+                    else:
+                        cache[source] = (json.loads(raw), raw.splitlines())
+                if path.endswith(".csv"):
+                    row = cache[source][line]
+                    keys, *task = field.split(" · ")
+                    if task and task != [row["task_category"], row["task"]]:
+                        raise ValueError("Wrong task locator")
+                    if not all(Decimal(row[k]).is_finite() for k in keys.split(",")):
+                        raise ValueError("Invalid CSV value")
+                else:
+                    value, lines = cache[source]
+                    parts = field.split("/")[1:]
+                    for key in parts[:-1]:
+                        value = value[int(key)] if isinstance(value, list) else value[key]
+                    if line and f'"{parts[-1]}":' not in lines[line - 1]:
+                        raise ValueError("Wrong JSON line")
+                    if c["evidence"]["operation"] == "unavailable":
+                        if parts[-1] in value and Decimal(str(value[parts[-1]])).is_finite():
+                            raise ValueError("Available value incorrectly omitted")
+                    elif not Decimal(str(value[parts[-1]])).is_finite():
+                        raise ValueError("Invalid JSON locator")
+
+
 def verify_reports(reports):
     baseline = json.loads(Path(__file__).with_name("paired_baseline.json").read_text())
     observed = {name: fingerprint(report["cells"]) for name, report in reports.items()}
@@ -403,6 +597,34 @@ def verify_reports(reports):
             raise ValueError("Browser example differs from pinned inputs")
 
 
+SNAPSHOT = Path(__file__).parents[1] / "web/evidence.json.gz"
+
+
+def trace_source(locator):
+    """Find dependent claims without downloading the corpus or running SciPy."""
+    index = json.loads(gzip.decompress(SNAPSHOT.read_bytes()))
+    target, _, fragment = locator.partition("#")
+    matches = set()
+    for i, (name, path, line, field) in enumerate(index["refs"]):
+        repo = index["files"][name]["repo"]
+        if target not in (path, f"{repo}/{path}"):
+            continue
+        if not fragment or (line and fragment == f"L{line}") or (field.startswith("/") and fragment == field):
+            matches.add(i)
+    if not matches:
+        raise ValueError("No indexed evidence for this path, line or JSON pointer")
+    for uid, case in index["cases"].items():
+        dataset, table, line, row, metric, printed, _, status, _, ids, _ = case
+        if matches.isdisjoint(ids):
+            continue
+        source = index["files"][uid.rsplit("/", 1)[0]]
+        tex = source["tex"]
+        base = f"https://github.com/{source['repo']}/blob/{source['commit']}"
+        yield dict(dataset=dataset, table=table, row=row, metric=metric, printed=printed,
+                   status=status, tex=f"{base}/{tex}#L{line}", sha256=source["sha256"][tex],
+                   evidence=f"https://ernestoleo777-dotcom.github.io/RerunLint/#evidence/{uid}")
+
+
 def replay(root, as_json, verify=False):
     reports = {}
     trials = {}
@@ -410,9 +632,11 @@ def replay(root, as_json, verify=False):
         (pullm, "pullm", "paper/supplement.tex"),
         (world, "developmental-world-models", "papers/world-models/arxiv/main.tex"),
         (embeddings, "embedders-dilemma", "tables/full_results_by_category.tex"),
+        (crc, "crc", "paper/generated/main_results.tex"),
+        (copula, "copula", "results/paper/table_p2_corr.tex"),
     ]:
-        if reader is embeddings and not (root / folder).exists():
-            print("Skipping optional embedders-dilemma checkout", file=sys.stderr)
+        if reader in (embeddings, crc, copula) and not (root / folder).exists():
+            print(f"Skipping optional {folder} checkout", file=sys.stderr)
             continue
         for name, cells in reader(root / folder, **({"trials": trials} if verify else {})):
             reports[name] = {
@@ -422,10 +646,14 @@ def replay(root, as_json, verify=False):
             }
     if verify:
         verify_reports(reports)
+        verify_locations(root, reports)
         verify_precision(reports["pullm/runs"]["cells"])
-        if sum(trials.values()) != 878:
+        encoded = json.dumps(evidence_index(reports), ensure_ascii=False, separators=(",", ":"))
+        if encoded != gzip.decompress(SNAPSHOT.read_bytes()).decode().strip():
+            raise ValueError("Browser evidence index differs from replay")
+        if sum(trials.values()) != 1163:
             raise ValueError("Incomplete single-cell challenge")
-        print("Verified four comparison reports and isolated 878/878 single-cell edits.",
+        print("Verified six comparison reports and isolated 1163/1163 single-cell edits.",
               file=sys.stderr)
     if as_json:
         print(json.dumps(reports, ensure_ascii=False, indent=2))
@@ -448,11 +676,19 @@ def main():
     )
     parser.add_argument("--verify", action="store_true",
                         help="Require the pinned inputs and expected per-cell outcomes")
+    inputs.add_argument("--trace", help="Offline reverse lookup of file, file#L17 or file#/JSON/path")
     args = parser.parse_args()
     if args.verify and not args.fetch:
         parser.error("--verify requires --fetch")
     try:
-        if args.fetch:
+        if args.trace is not None:
+            claims = list(trace_source(args.trace))
+            if args.json:
+                print(json.dumps(claims, ensure_ascii=False, indent=2))
+            else:
+                for claim in claims:
+                    print(claim["row"], claim["metric"], claim["status"], claim["evidence"], sep="\t")
+        elif args.fetch:
             with TemporaryDirectory() as tmp:
                 fetch(Path(tmp))
                 replay(Path(tmp), args.json, args.verify)

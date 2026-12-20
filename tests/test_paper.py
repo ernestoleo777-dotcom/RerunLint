@@ -297,3 +297,14 @@ def test_action_summary_and_counts_on_incomplete_check(tmp_path, monkeypatch):
     (tmp_path / "p.tex").write_text("bad")
     assert action(tmp_path).returncode == 2
     assert not outputs.exists()
+
+
+def test_scientific_display_precision():
+    for shown, actual, expected in [
+        ("2.8e-17", "2.75E-17", "MATCH"), ("2.8e-17", "2.85e-17", "MISMATCH"),
+        ("1.20e+3", "1204", "MATCH"), ("1.20e+3", "1206", "MISMATCH"),
+        ("1e-99", "9999999999999999", "MISMATCH"), ("1e-100", "0", "UNRESOLVED"),
+        ("1e99", "0", "UNRESOLVED"), ("2e", "2", "UNRESOLVED"),
+    ]:
+        table = r"\begin{tabular}{lc} Run & Metric \\ X & " + shown + r" \\ \end{tabular}"
+        assert compare(table, "Run,Metric\nX," + actual)[0]["status"] == expected

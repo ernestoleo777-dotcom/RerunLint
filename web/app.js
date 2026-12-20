@@ -208,7 +208,7 @@ function controls() {
       ? "▶  Run check"
       : "Loading Python…");
   $("example").disabled = busy;
-  $("labMode").disabled = $("tablesMode").disabled = $("preset").disabled = busy;
+  $("traceMode").disabled = $("labMode").disabled = $("tablesMode").disabled = $("preset").disabled = busy;
   $("assess").disabled = busy || !ready;
   label("assess", busy ? "Checking…" : ready ? "Check rounding" : "Loading Python…");
   for (const el of document.querySelectorAll("#case button")) el.disabled = busy || !ready;
@@ -238,7 +238,7 @@ function start() {
       ready = true;
       controls();
       if (!lab.hidden) assess();
-      else if ($("example").value !== "empty") run();
+      else if ($("atlas").hidden && $("example").value !== "empty") run();
       return;
     }
     busy = false;
@@ -286,6 +286,7 @@ function run() {
 }
 $("run").onclick = run;
 document.onkeydown = (e) => {
+  if (!$("atlas").hidden) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $(lab.hidden ? "run" : "assess").click();
 };
 const upstream = "https://github.com/kapacc/pullm/blob/" + paperCase.commit + "/";
@@ -344,8 +345,10 @@ $("lang").onclick = () => {
   translateStatic();
   for (const [id, text] of messages) $(id).textContent = t(text);
   if (cells.length) render();
+  if (!$("atlas").hidden) traceView.refresh();
 };
 translateStatic();
 sample(location.hash === "#pullm" ? "pullm" : "basic");
+const traceView = initTrace();
 initLab();
 start();
