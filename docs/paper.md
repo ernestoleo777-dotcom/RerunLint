@@ -1,5 +1,7 @@
 # Check a paper against a rerun
 
+[Open the live checker](https://ernestoleo777-dotcom.github.io/RerunLint/) · The example runs automatically. Your files stay in the browser.
+
 From the project root with Python 3.10+, run the following after installing this checkout.
 
 ```bash

@@ -1,36 +1,28 @@
 # RerunLint
 
-English | [简体中文](README.zh-CN.md)
+**Catch stale numbers in LaTeX tables after a rerun.**
 
-**Catch stale numbers in your LaTeX paper after a rerun.**
+## [▶ Try the live table checker](https://ernestoleo777-dotcom.github.io/RerunLint/)
 
-Compare tables with CSV results down to the source line. Link the abstract to
-its evidence and flag changes in a pull request. Runs locally without a model,
-data upload or TeX compiler.
+[简体中文](README.zh-CN.md) · [CLI & GitHub Action](docs/paper.md) · [Real paper checks](docs/validation.md) · [Run locally](web/README.md)
 
-**[Try the interactive checker](web/README.md)** · Edit a stale result, jump to its TeX line and export JSON. Your files stay in the browser.
+Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
 
-![Synthetic rerun changes accuracy from 83.0 to 80.5 on line 8 and makes Base the winner](docs/paper-review.gif)
+[![Open the live checker with a sample accuracy mismatch on line 6](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
 
-[Replay the demo, check mean ± SD and rank results](docs/paper.md) · [Example table](examples/paper/grouped.tex)
+Open your own `.tex` and `.csv` files, up to 2 MB each. The same Python checker as `rak paper` runs in your browser. No installation or file upload required.
 
-[Real paper checks and limitations](docs/validation.md) · [GitHub Action and agent skills](docs/paper.md)
+## When does a mismatch matter?
 
-[Replay three public papers](docs/validation.md#replay) with SciPy installed. All 648 PULLM cells agree with published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells.
+All 648 cells in the PULLM supplement agree with the published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells. Check the precision of the saved results before changing the paper.
+
+[See results and limitations for three papers](docs/validation.md) · [Watch the mean ± SD demo](docs/paper-review.gif) · [Grouped table example](examples/paper/grouped.tex)
+
+With SciPy installed, replay the checks from the repository root.
 
 ```bash
 python tools/paired_papers.py --fetch
 ```
-
-
-Previously ResearchAuditKit. Keep the `rak` command and Python package.
-Update existing Action references to `ernestoleo777-dotcom/RerunLint` and retain your pinned SHA.
-
-**Experimental — release candidate v0.1.0rc5 — GitHub prerelease — no stable release**
-
-[![CI](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## Catch a stale table cell before submission
 
@@ -51,6 +43,15 @@ Rows and metrics match by name. After installing this checkout, run
 Missing metrics are reported as unresolved.
 
 [Add PR annotations or install the Codex, Claude Code and WorkBuddy skill](docs/paper.md)
+
+Previously ResearchAuditKit. Keep the `rak` command and Python package.
+Update existing Action references to `ernestoleo777-dotcom/RerunLint` and retain your pinned SHA.
+
+**Experimental — release candidate v0.1.0rc5 — GitHub prerelease — no stable release**
+
+[![CI](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## Trace a changed file to the abstract
 

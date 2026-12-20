@@ -1,33 +1,28 @@
 # RerunLint
 
-[English](README.md) | 简体中文
-
 **重跑实验后，论文里还有哪些旧数字？**
 
-直接核对 LaTeX 表格与 CSV，定位到行号。还可以把摘要结论关联到结果文件，在 GitHub PR 中收到复核提示。全程本地检查，无需调用模型或编译论文。
+## [▶ 在线核对 LaTeX 表格](https://ernestoleo777-dotcom.github.io/RerunLint/)
 
-**[体验交互式网页](web/README.md)** · 改一个数字，跳到对应的 LaTeX 行，导出 JSON。文件留在浏览器本地。
+[English](README.md) · [命令行与 GitHub Action](docs/paper.md) · [真实论文复验](docs/validation.md) · [本地部署](web/README.md)
 
-![合成示例中准确率从 83.0 降到 80.5，第 8 行需要更新，最优模型变为 Base](docs/paper-review.gif)
+打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **Run check**，待复核项就会从 1 变成 0。
 
-[重放示例、检查均值与标准差、识别最优值](docs/paper.md) · [示例表格](examples/paper/grouped.tex)
+[![点击体验 RerunLint，示例中论文准确率为 83.0，CSV 为 81.0](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
 
-[真实论文复验与已知局限](docs/validation.md) · [GitHub Action 和 Skill](docs/paper.md)
+也可以直接打开自己的 `.tex` 和 `.csv` 文件。检查器在浏览器中运行，无需安装或上传文件。每个文件最多 2 MB。网页与 `rak paper` 共用同一份 Python 代码。
 
-安装 SciPy 后即可[复验三篇公开论文](docs/validation.md#replay)。PULLM 的 648 个单元格与汇总表全部一致，用已舍入的逐次实验记录重算却有 86 处差异、9 处未解析。
+## 真实论文中的差异意味着什么？
+
+PULLM 的 648 个单元格全部与公开汇总表一致。换用已舍入的逐次实验记录重算，就出现 86 处差异和 9 处无法判定的结果。遇到这种情况，先核对原始精度，再判断论文是否需要修改。
+
+[查看三篇论文的复验结果与局限](docs/validation.md) · [查看均值、标准差与最优值演示](docs/paper-review.gif) · [分组表格示例](examples/paper/grouped.tex)
+
+安装 SciPy 后，在仓库根目录运行以下命令即可复验。
 
 ```bash
 python tools/paired_papers.py --fetch
 ```
-
-
-原 ResearchAuditKit 已更名为 RerunLint。命令仍为 `rak`，Python 包名不变。已有工作流请把 Action 地址改为 `ernestoleo777-dotcom/RerunLint`，保留固定的提交哈希。
-
-**实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
-
-[![持续集成](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
-[![支持的 Python 版本](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
-[![许可证](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## 自动核对 LaTeX 表格和 CSV
 
@@ -45,6 +40,14 @@ examples/paper/main.tex:6  MISMATCH table 1 Ours / accuracy prints 83.0, example
 按行名和指标名自动匹配，无需手写映射。安装当前源码后可直接运行 `rak paper main.tex results.csv`。支持分组表头和常见数值表格，遇到无法匹配的指标会提示复核。
 
 [配置 GitHub PR 行内提示及 Codex、Claude Code、WorkBuddy 技能](docs/paper.md)
+
+原 ResearchAuditKit 已更名为 RerunLint。命令仍为 `rak`，Python 包名不变。已有工作流请把 Action 地址改为 `ernestoleo777-dotcom/RerunLint`，保留固定的提交哈希。
+
+**实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
+
+[![持续集成](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml/badge.svg)](https://github.com/ernestoleo777-dotcom/RerunLint/actions/workflows/ci.yml)
+[![支持的 Python 版本](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![许可证](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## 追踪已关联的论文结论
 
