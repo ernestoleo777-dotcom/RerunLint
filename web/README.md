@@ -1,5 +1,7 @@
 # RerunLint playground
 
+[Open the live checker](https://ernestoleo777-dotcom.github.io/RerunLint/) · The example runs automatically. Your files stay in the browser.
+
 ![Example check showing a stale accuracy value on TeX line 6](preview.png)
 
 From this folder with Node.js 20+ and Python 3.10+ installed, run
