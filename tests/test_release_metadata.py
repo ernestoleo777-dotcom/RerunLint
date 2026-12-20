@@ -16,10 +16,10 @@ from research_audit_kit import __version__
 from _toml_compat import TOML_BACKEND, tomllib
 
 ROOT = Path(__file__).parents[1]
-RELEASE_SOURCE_VERSION = "0.1.0rc4"
+RELEASE_SOURCE_VERSION = "0.1.0rc5"
 HISTORICAL_RC2_VERSION = "0.1.0rc2"
 HISTORICAL_RC1_VERSION = "0.1.0rc1"
-RELEASE_DATE = "2026-11-02"
+RELEASE_DATE = "2026-12-20"
 
 
 def test_single_version_source():
@@ -27,6 +27,26 @@ def test_single_version_source():
     assert "version" not in metadata["project"]
     assert metadata["tool"]["setuptools"]["dynamic"]["version"]["attr"].endswith(".__version__")
     assert __version__ == RELEASE_SOURCE_VERSION
+
+
+def test_spdx_license_uses_a_compatible_build_backend():
+    metadata = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert isinstance(metadata["project"]["license"], str)
+    build = {
+        req.name: req for req in map(Requirement, metadata["build-system"]["requires"])
+    }
+    development = {
+        req.name: req
+        for req in map(Requirement, metadata["project"]["optional-dependencies"]["dev"])
+    }
+    # PEP 639 SPDX strings are unsupported by the previously allowed backend.
+    # Both isolated builds and the documented no-isolation dev workflow need
+    # the same compatible lower bound. This leaves newer versions available.
+    for requirements in (build, development):
+        assert Version("68.0.0") not in requirements["setuptools"].specifier
+        assert Version("76.1.0") not in requirements["setuptools"].specifier
+        assert Version("77.0.3") in requirements["setuptools"].specifier
+    assert build["setuptools"].specifier == development["setuptools"].specifier
 
 
 def test_cli_version_matches_package():
@@ -51,7 +71,7 @@ def test_release_candidate_documents_and_historical_rc1_are_consistent():
     assert parsed.is_prerelease
     assert not parsed.is_devrelease
     assert parsed.base_version == "0.1.0"
-    assert parsed.pre == ("rc", 4)
+    assert parsed.pre == ("rc", 5)
     assert parsed.dev is None
 
 
@@ -61,7 +81,7 @@ def test_readme_source_install_and_release_candidate_status_are_consistent():
     assert f"release candidate v{RELEASE_SOURCE_VERSION}" in readme
     project_status = (ROOT / "PROJECT_STATUS.md").read_text()
     assert f"DISTRIBUTION_SOURCE_VERSION = {RELEASE_SOURCE_VERSION}" in project_status
-    assert "RELEASE_TARGET = v0.1.0-rc.4" in project_status
+    assert "RELEASE_TARGET = v0.1.0-rc.5" in project_status
     assert "RELEASE_AVAILABILITY_AUTHORITY = GITHUB_RELEASES" in project_status
     assert "GitHub Releases page" in readme
     assert "not distributed through PyPI or TestPyPI" in readme

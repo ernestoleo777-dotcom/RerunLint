@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "research-audit-kit"
 dynamic = ["version"]
-description = "A lightweight toolkit for repository integrity, experiment isolation, evidence inventory, and auditable research records."
+description = "Check LaTeX tables against CSV results and trace changed files to research claims."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
@@ -18,11 +18,18 @@ classifiers = [
   "Topic :: Scientific/Engineering",
 ]
 
+[project.urls]
+Homepage = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit"
+Issues = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/issues"
+Documentation = "https://github.com/ernestoleo777-dotcom/ResearchAuditKit/blob/main/docs/paper.md"
+
 [project.optional-dependencies]
 dev = [
+  # Action replay tests use the interpreter running pytest. Match action/requirements.lock.
+  "PyYAML==6.0.3",
   "pytest>=8",
   "build>=1",
-  "setuptools>=68",
+  "setuptools>=77.0.3",
   "wheel>=0.42",
   "pre-commit>=3",
   "ruff>=0.6",

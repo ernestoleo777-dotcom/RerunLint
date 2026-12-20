@@ -52,3 +52,19 @@ def test_asset_list_onboarding_replays_real_cli_and_preserves_templates():
                      "Declared path (current; NOT_SUPERSEDED):", "Review items:"):
         assert expected in completed.stdout
     assert {name: (directory / name).read_bytes() for name in before} == before
+
+
+def test_paper_demo_matches_both_readmes_without_site_packages(tmp_path):
+    script = ROOT / "examples/evidence_graph_demo/paper.py"
+    result = subprocess.run([sys.executable, "-ISB", str(script)], cwd=tmp_path,
+                            capture_output=True, text=True, check=True, timeout=30)
+    assert not list(tmp_path.iterdir())
+    assert "Baseline: PASS  |  After rerun: FAIL" in result.stdout
+    assert "scores.csv  IDENTITY_MISMATCH" in result.stdout
+    assert "timing.csv  MECHANICALLY_VERIFIED" in result.stdout
+    assert [line for line in result.stdout.splitlines() if line.startswith("REVIEW")] == [
+        "REVIEW  Abstract: We gain 3 percentage points.",
+        "REVIEW  Table 2: Our accuracy is 83%.",
+    ]
+    for name in ("README.md", "README.zh-CN.md"):
+        assert result.stdout in (ROOT / name).read_text(encoding="utf-8")

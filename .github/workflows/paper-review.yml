@@ -1,0 +1,24 @@
+name: Paper review
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tables:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: ./paper-action
+        with:
+          tex: examples/paper/main.tex
+          csv: examples/paper/results.csv
+      - name: Package portable skill
+        run: python3 -ISB tools/package_skill.py "$RUNNER_TEMP/rak-paper.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rak-paper-skill
+          path: ${{ runner.temp }}/rak-paper.zip
+          if-no-files-found: error

@@ -63,7 +63,7 @@ run](https://github.com/ernestoleo777-dotcom/CoordCap/actions/runs/32759394362)
 remains valid evidence of the earlier integration stage. RC2 and RC3 are two
 stages of one self-owned consumer integration, not two consumers.
 
-## First-party candidate build check (development)
+## First-party candidate build check
 
 The [release evidence preflight](release_evidence_preflight.md) checks AuditKit's
 own newly built wheel and source distribution in separate capture/check stages.

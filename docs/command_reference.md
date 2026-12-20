@@ -61,3 +61,8 @@ Each accepts `--root DIR` (defaults to the graph directory) and `--out REPORT.js
 An output must be a new file within that root; input files and existing outputs are never overwritten.
 For validate/trace/doctor/impact, exits: 0 mechanical checks complete, 1 invalid structure/path or definite identity failure,
 2 unresolved required evidence or an explicit ABSTAIN/UNRESOLVED. See [the B1 contract](evidence_graph.md).
+
+## Paper tables
+
+`rak paper` compares literal LaTeX tabular cells with a results CSV.
+See [examples, exit codes and PR annotations](paper.md).

@@ -47,3 +47,10 @@ include docs/release_evidence_preflight.md
 include tools/release_evidence_preflight.py
 include docs/evidence_check.md
 include README.zh-CN.md
+
+include docs/paper.md
+include README.zh-CN.md
+include tools/package_skill.py
+include skills/rak-paper/SKILL.md
+recursive-include examples/paper *.tex *.csv
+recursive-include paper-action *.py *.yml
