@@ -84,8 +84,10 @@ cells, changes to SD alone or the prevalence of errors in research.
 Add `--json` for the original TeX path, line, table, row, metric, printed
 value, reference value and status for every comparison. For PULLM the reference field also gives the upstream
 CSV, line numbers, metric and seed values or published mean and SD. The
-[manual GitHub workflow](../.github/workflows/paired-papers.yml) saves a
-seven-day JSON artifact. A successful verification includes the known
+[GitHub workflow](../.github/workflows/paired-papers.yml) runs on demand
+and on pull requests changing the checker, replay or baseline. It uses
+Python 3.12 with NumPy 2.2.6 and SciPy 1.15.3 wheels and saves a seven-day
+JSON artifact. A successful verification includes the known
 differences and unresolved comparisons. Inspect the counts for disagreements.
 
 For example, [line 35](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35)

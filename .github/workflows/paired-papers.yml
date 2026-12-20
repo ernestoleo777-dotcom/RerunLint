@@ -1,5 +1,16 @@
 name: Replay public papers
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/paired-papers.yml'
+      - 'tools/paired_papers.py'
+      - 'tools/paired_papers.sha256'
+      - 'tools/paired_baseline.json'
+      - 'tools/pullm_case.json'
+      - 'tools/embedding_models.json'
+      - 'src/research_audit_kit/paper.py'
+
 permissions:
   contents: read
 jobs:
@@ -10,10 +21,13 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
       - name: Check pinned inputs, per-cell results and single-digit edits
         run: |
           python3 -m venv "$RUNNER_TEMP/replay"
-          "$RUNNER_TEMP/replay/bin/python" -m pip install scipy==1.15.3
+          "$RUNNER_TEMP/replay/bin/python" -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3
           "$RUNNER_TEMP/replay/bin/python" tools/paired_papers.py --fetch --verify --json > "$RUNNER_TEMP/report.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
