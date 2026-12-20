@@ -40,12 +40,32 @@ are neither individual numeric measurements nor mean ± SD values.
 
 ### Replay
 
+From the RerunLint checkout with SciPy installed, run the following command.
+It fetches 24 data and TeX files (under 1 MiB total) from the pinned GitHub
+commits, checks each against [its SHA-256](../tools/paired_papers.sha256)
+and removes the temporary inputs on exit. It never runs upstream code.
+
+```bash
+python tools/paired_papers.py --fetch
+```
+
+Add `--json` for the original TeX path, line, table, row, metric, printed
+value, reference value and status for every comparison. Exit 0 means the
+replay completed. Inspect the counts for disagreements.
+
+For example, [line 35](https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35)
+prints 0.089 ± 0.017 for Naive AUC at 0.2. The rounded runs give an SD
+of 0.0175325, which rounds to 0.018. The published summary agrees with
+the paper. This is a reason to request more precision before claiming an error.
+
+#### Offline replay
+
 Use local copies of the two linked repositories at the commits below. Place
 them under a common parent as pullm and developmental-world-models.
 Only paper/supplement.tex and the two outputs CSVs are needed for pullm.
 For the second project, use papers/world-models/arxiv/main.tex and
 results/{adult_scratch,curriculum_only,grown,growth_only}/seed0 through seed4
-with their metrics.json files. Install SciPy in the replay environment.
+with their metrics.json files. Local mode reads your files as supplied without downloading or checking hashes.
 
 ```text
 pullm                        ed2955844ab744742c1c73bafa6f39c263a76263

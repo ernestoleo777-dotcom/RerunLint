@@ -14,6 +14,13 @@ data upload or TeX compiler.
 
 [Real paper checks and limitations](docs/validation.md) · [GitHub Action and agent skills](docs/paper.md)
 
+[Replay two public papers](docs/validation.md#replay) with SciPy installed. All 648 PULLM cells agree with published summaries. Recomputing from rounded runs gives 86 differences and 9 unresolved cells.
+
+```bash
+python tools/paired_papers.py --fetch
+```
+
+
 Previously ResearchAuditKit. Keep the `rak` command and Python package.
 Update existing Action references to `ernestoleo777-dotcom/RerunLint` and retain your pinned SHA.
 

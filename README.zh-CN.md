@@ -12,6 +12,13 @@
 
 [真实论文复验与已知局限](docs/validation.md) · [GitHub Action 和 Skill](docs/paper.md)
 
+安装 SciPy 后即可[复验两篇公开论文](docs/validation.md#replay)。PULLM 的 648 个单元格与汇总表全部一致，用已舍入的逐次实验记录重算却有 86 处差异、9 处未解析。
+
+```bash
+python tools/paired_papers.py --fetch
+```
+
+
 原 ResearchAuditKit 已更名为 RerunLint。命令仍为 `rak`，Python 包名不变。已有工作流请把 Action 地址改为 `ernestoleo777-dotcom/RerunLint`，保留固定的提交哈希。
 
 **实验性项目 · 候选版本 0.1.0rc5 · GitHub 预发布 · 暂无稳定版本**
