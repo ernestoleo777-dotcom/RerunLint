@@ -15,9 +15,11 @@ for (const file of [
   "style.css",
   "language.js",
   "app.js",
+  "precision.js",
   "worker.js",
 ])
   await copyFile(file, "_site/" + file);
+await copyFile("../src/research_audit_kit/precision.py", "_site/precision.py");
 await copyFile("../src/research_audit_kit/paper.py", "_site/paper.py");
 await copyFile("../LICENSE", "_site/LICENSE");
 await writeFile("_site/.nojekyll", "");

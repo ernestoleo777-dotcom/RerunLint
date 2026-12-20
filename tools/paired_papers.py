@@ -348,6 +348,44 @@ def fingerprint(cells):
     return hashlib.sha256(json.dumps(records, separators=(",", ":")).encode()).hexdigest()
 
 
+def verify_precision(cells):
+    """Keep discrepancies intact and independently replay exported decimal examples."""
+    from decimal import ROUND_HALF_UP
+
+    from research_audit_kit.paper import measurement
+    from research_audit_kit.precision import audit
+
+    def display(value):
+        return value.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+
+    counts = Counter()
+    for cell in cells:
+        printed = measurement(cell["printed"])
+        if not printed or len(printed) != 2:
+            counts["NO_PRINTED_SD"] += 1
+            continue
+        scores = cell["reference"]["values"]
+        mu, sd = printed
+        result = audit(scores, str(mu), str(sd))
+        counts[result["status"]] += 1
+        if "witness" in result:
+            values = list(map(Decimal, result["witness"]))
+            if (list(map(display, values)) != list(map(Decimal, scores))
+                    or display(stats.mean(values)) != mu or display(stats.stdev(values)) != sd):
+                raise ValueError("Failed to reproduce the published cell from exported values")
+        cell["precision"] = result
+        # Shift the displayed SD by two units away from the recomputed value.
+        delta = Decimal("0.002")
+        recomputed = stats.stdev(list(map(Decimal, scores)))
+        altered = sd + delta if sd >= recomputed or sd < delta else sd - delta
+        if audit(scores, str(mu), str(altered))["status"] != "EXCLUDED":
+            raise ValueError("Expected the shifted SD outside the rounding envelope")
+    if counts != {"DIRECT": 496, "COMPATIBLE": 86, "NO_PRINTED_SD": 66}:
+        raise ValueError(f"Precision regression: {counts}")
+    print("Precision: 496 direct, 86 compatible, 66 without printed SD. "
+          "Excluded 582/582 shifted SD controls.", file=sys.stderr)
+
+
 def verify_reports(reports):
     baseline = json.loads(Path(__file__).with_name("paired_baseline.json").read_text())
     observed = {name: fingerprint(report["cells"]) for name, report in reports.items()}
@@ -384,6 +422,7 @@ def replay(root, as_json, verify=False):
             }
     if verify:
         verify_reports(reports)
+        verify_precision(reports["pullm/runs"]["cells"])
         if sum(trials.values()) != 878:
             raise ValueError("Incomplete single-cell challenge")
         print("Verified four comparison reports and isolated 878/878 single-cell edits.",

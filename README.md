@@ -6,6 +6,8 @@
 
 [简体中文](README.zh-CN.md) · [CLI & GitHub Action](docs/paper.md) · [Real paper checks](docs/validation.md) · [Run locally](web/README.md)
 
+[**Could it be rounding?**](https://ernestoleo777-dotcom.github.io/RerunLint/#precision) Ten saved scores give an SD of `0.018`. The paper says `0.017`. Try `0.019` and see why the answer changes. [Reproduce with `rak precision`](docs/precision.md).
+
 Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
 
 [Replay a published AUC from 10 seeds](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm) · [Watch the 16.5 s demo](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [Get the PR workflow](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy & agent setup](docs/paper.md#codex-claude-code-and-workbuddy)

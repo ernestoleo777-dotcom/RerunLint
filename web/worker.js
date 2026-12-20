@@ -5,10 +5,26 @@ async function start() {
   const source = await fetch("paper.py");
   if (!source.ok) throw Error("Checker unavailable");
   py.FS.writeFile("paper.py", await source.text());
-  py.runPython("from paper import compare\nimport json, csv, re, statistics\nfrom decimal import Decimal, ROUND_HALF_UP");
+  const precision = await fetch("precision.py");
+  if (!precision.ok) throw Error("Precision audit unavailable");
+  py.FS.writeFile("precision.py", await precision.text());
+  py.runPython("from precision import audit\nfrom paper import compare\nimport json, csv, re, statistics\nfrom decimal import Decimal, ROUND_HALF_UP");
   onmessage = ({ data }) => {
     py.globals.set("payload", JSON.stringify(data));
     try {
+      if (data.precision) {
+        const output = py.runPython(`
+try:
+    params = json.loads(payload)
+    del params["precision"]
+    answer = audit(**params)
+except ValueError as exc:
+    answer = dict(error=str(exc))
+json.dumps(answer)
+`);
+        postMessage({precision:true, ...JSON.parse(output)});
+        return;
+      }
       const result = py.runPython(`
 try:
     args = json.loads(payload)
@@ -38,7 +54,7 @@ json.dumps(report)
 `);
       postMessage(JSON.parse(result));
     } catch {
-      postMessage({ error: "Could not check this input." });
+      postMessage({ precision: data.precision, error: "Could not check this input." });
     }
   };
   postMessage({ ready: true });

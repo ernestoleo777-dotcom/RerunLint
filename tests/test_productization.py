@@ -201,6 +201,7 @@ def test_documented_command_inventory_matches_real_parser_and_help():
         "audit",
         "evidence",
         "paper",
+        "precision",
         "init",
         "inventory",
         "freeze",

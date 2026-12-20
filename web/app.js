@@ -167,12 +167,13 @@ $("issues").onclick = () => {
   limit = 80;
   render();
 };
-$("save").onclick = () => {
+$("save").onclick = () => download(cells, "rerunlint.json");
+function download(data, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(cells, null, 2)], { type: "application/json" }),
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
   );
-  a.download = "rerunlint.json";
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -207,6 +208,9 @@ function controls() {
       ? "▶  Run check"
       : "Loading Python…");
   $("example").disabled = busy;
+  $("labMode").disabled = $("tablesMode").disabled = $("preset").disabled = busy;
+  $("assess").disabled = busy || !ready;
+  label("assess", busy ? "Checking…" : ready ? "Check rounding" : "Loading Python…");
   for (const el of document.querySelectorAll("#case button")) el.disabled = busy || !ready;
   $("openCase").disabled = busy;
 }
@@ -218,6 +222,9 @@ function failure() {
   clear("Engine unavailable or timed out. Retry or use the CLI.");
   $("run").disabled = false;
   label("run", "Retry");
+  $("assess").disabled = false;
+  label("assess", "Retry");
+  clearLab("Engine unavailable or timed out. Retry or use the CLI.");
 }
 function start() {
   controls();
@@ -230,11 +237,13 @@ function start() {
     if (data.ready) {
       ready = true;
       controls();
-      if ($("example").value !== "empty") run();
+      if (!lab.hidden) assess();
+      else if ($("example").value !== "empty") run();
       return;
     }
     busy = false;
     controls();
+    if (data.precision) return displayLab(data);
     if (submitted !== revision) return;
     if (data.error) {
       label("stat", "");
@@ -277,7 +286,7 @@ function run() {
 }
 $("run").onclick = run;
 document.onkeydown = (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $("run").click();
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") $(lab.hidden ? "run" : "assess").click();
 };
 const upstream = "https://github.com/kapacc/pullm/blob/" + paperCase.commit + "/";
 $("paperLink").href = upstream + "paper/supplement.tex#L" + paperCase.line;
@@ -338,4 +347,5 @@ $("lang").onclick = () => {
 };
 translateStatic();
 sample(location.hash === "#pullm" ? "pullm" : "basic");
+initLab();
 start();

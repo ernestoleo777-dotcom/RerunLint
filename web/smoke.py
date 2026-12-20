@@ -10,6 +10,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from research_audit_kit.precision import audit  # noqa: E402
 from research_audit_kit.paper import compare  # noqa: E402
 
 
@@ -34,7 +35,7 @@ def smoke(url):
         expect(summary).to_have_text("4 cells checked · 1 to review", timeout=90000)
         requests = []
         page.on("request", lambda req: requests.append(req.url))
-        editors = page.locator("textarea")
+        editors = page.locator("#checker textarea")
         for example, count in [("basic", 1), ("group", 1), ("missing", 2)]:
             page.select_option("#example", example)
             expect(summary).to_have_text(f"4 cells checked · {count} to review")
@@ -91,8 +92,31 @@ def smoke(url):
         page.click("#lang")
         expect(summary).to_contain_text("unique CSV header")
         assert editors.last.input_value() == "id,Score,Score"
+        page.click("#labMode")
+        verdict = page.locator("#verdict")
+        expect(verdict).to_have_text("Rounding is possible")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 375
+        with page.expect_download() as event:
+            page.click("#proof")
+        scores = page.input_value("#scores").split(", ")
+        assert json.loads(event.value.path().read_bytes()) == audit(scores, "0.089", "0.017")
+        page.select_option("#preset", "outside")
+        expect(verdict).to_have_text("Rounding alone is insufficient")
+        page.select_option("#preset", "direct")
+        expect(verdict).to_have_text("Direct match")
+        page.fill("#scores", "0.1,,0.2")
+        expect(page.locator("#proof")).to_be_disabled()
+        page.click("#assess")
+        expect(verdict).to_have_text("Check inputs")
+        page.click("#tablesMode")
+        assert editors.last.input_value() == "id,Score,Score"
         assert not errors, errors
         assert not [r for r in requests if not r.startswith("blob:")], requests
+        page.goto(url + "?lang=zh#precision")
+        expect(verdict).to_have_text("舍入可以解释差异", timeout=90000)
+        page.click("#lang")
+        expect(verdict).to_have_text("Rounding is possible")
+        assert not errors, errors
         browser.close()
 
 

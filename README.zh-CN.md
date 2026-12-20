@@ -6,6 +6,8 @@
 
 [English](README.md) · [命令行与 GitHub Action](docs/paper.md) · [真实论文复验](docs/validation.md) · [本地部署](web/README.md)
 
+[**差异能用舍入解释吗？**](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#precision) 十次成绩算出标准差 `0.018`，论文写的是 `0.017`。试着改成 `0.019`，看看结论为什么会变。[用 `rak precision` 复验](docs/precision.md)。
+
 打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **开始核对**，待复核项就会从 1 变成 0。
 
 [用十次实验复验一个论文数字](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#pullm) · [观看 16.5 秒演示](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [下载 PR 工作流](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy 等客户端配置](docs/paper.md#codex-claude-code-and-workbuddy)

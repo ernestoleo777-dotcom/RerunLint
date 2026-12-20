@@ -37,6 +37,65 @@
     </nav>
   </header>
   <main>
+    <div class="modes">
+      <button id="tablesMode" aria-pressed="true">Table checker</button>
+      <button id="labMode" aria-pressed="false">Rounding lab</button>
+    </div>
+    <section id="lab" hidden>
+      <div class="intro">
+        <div>
+          <h1>Could it be rounding<span>?</span></h1>
+          <p>Test the printed mean and sample SD together, using the same runs.</p>
+        </div>
+        <select id="preset" aria-label="Choose rounding example">
+          <option value="paper">PULLM · 10 runs</option>
+          <option value="direct">Matching example</option>
+          <option value="outside">Altered SD · control</option>
+          <option value="custom" disabled>Custom inputs</option>
+        </select>
+      </div>
+      <div class="lab-layout">
+        <div class="lab-card">
+          <label for="scores">Rounded scores</label>
+          <textarea id="scores" rows="4" maxlength="1200" spellcheck="false"></textarea>
+          <p>Paste 2–64 values from 0 to 1, separated by commas or spaces.</p>
+          <div class="params">
+            <label>Mean<input id="mean" maxlength="8" inputmode="decimal"></label>
+            <label>Sample SD<input id="sd" maxlength="8" inputmode="decimal"></label>
+            <label>Decimals<select id="digits"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          </div>
+          <button id="assess" disabled>Loading Python…</button>
+          <p>Equal weights · Common decimal precision · Half-up rounding</p>
+        </div>
+        <div class="lab-card answer">
+          <div class="answer-top"><b id="verdict" aria-live="polite"></b>
+            <button id="proof" disabled>↓ JSON</button>
+          </div>
+          <p id="why"></p>
+          <div id="bands" hidden>
+            <div class="range"><b>Possible SD bounds</b><code id="boundText"></code></div>
+            <svg viewBox="0 0 500 24" aria-hidden="true">
+              <rect width="500" height="24" rx="6" fill="#eaeaf6"/>
+              <rect id="boundBar" height="24" rx="6" fill="#6954d9"/>
+            </svg>
+            <div class="range"><b>Printed SD interval</b><code id="printedText"></code></div>
+            <svg viewBox="0 0 500 24" aria-hidden="true">
+              <rect width="500" height="24" rx="6" fill="#eaeaf6"/>
+              <rect id="printBar" height="24" rx="6" fill="#168476"/>
+            </svg>
+            <p>Shared scale · Bounds conditioned on the printed mean</p>
+          </div>
+          <details id="exampleValues" hidden>
+            <summary>Inspect one compatible set of scores</summary>
+            <p>Illustrative only. These are not recovered measurements.</p>
+            <code id="witness"></code>
+          </details>
+        </div>
+      </div>
+      <p class="lab-links"><a href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/precision.md">Method, assumptions &amp; validation ↗</a> ·
+      <a href="https://github.com/kapacc/pullm/blob/ed2955844ab744742c1c73bafa6f39c263a76263/paper/supplement.tex#L35">PULLM source ↗</a></p>
+    </section>
+    <div id="checker">
     <div class="intro">
       <div>
         <h1>Check your table<span>.</span></h1>
@@ -84,6 +143,7 @@
       <div id="results"></div>
       <button id="more" hidden>Show more</button>
     </section>
+    </div>
     <details id="workflow">
       <summary>Use this check in your project</summary>
       <p>Save <a href="rerunlint.yml" download>rerunlint.yml ↓</a> in <code>.github/workflows/</code>.
@@ -122,5 +182,6 @@
   ></template>
   <script src="language.js"></script>
   <script src="case.js"></script>
+  <script src="precision.js"></script>
   <script src="app.js"></script>
 </html>

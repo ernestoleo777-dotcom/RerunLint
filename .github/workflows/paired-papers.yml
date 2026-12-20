@@ -10,6 +10,7 @@ on:
       - 'tools/pullm_case.json'
       - 'tools/embedding_models.json'
       - 'src/research_audit_kit/paper.py'
+      - 'src/research_audit_kit/precision.py'
 
 permissions:
   contents: read
