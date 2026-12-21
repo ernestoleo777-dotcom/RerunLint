@@ -1,6 +1,6 @@
 # Check a paper against a rerun
 
-[Open the live checker](https://ernestoleo777-dotcom.github.io/RerunLint/) · The example runs automatically. Your files stay in the browser.
+[Open the live checker](https://ernestoleo777-dotcom.github.io/RerunLint/checker.html) · The example runs automatically. Your files stay in the browser.
 
 From the project root with Python 3.10+, run the following after installing this checkout.
 
@@ -107,7 +107,7 @@ python tools/package_skill.py rak-paper.zip
 ```
 
 Extract the archive into one of the following directories. Keep the inner
-`rak-paper/SKILL.md` and `rak-paper/scripts/paper.py` together. Avoid
+`rak-paper/SKILL.md` and both Python files in `rak-paper/scripts/` together. Avoid
 overwriting existing skills. WorkBuddy also supports local package import
 through [Skills](https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills).
 

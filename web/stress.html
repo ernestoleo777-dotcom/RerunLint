@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>RerunLint · Stress-test your leaderboard</title>
+    <meta
+      name="description"
+      content="Find the smallest set of tasks that changes the winner. Explore a real leaderboard or check your CSV locally."
+    />
+    <meta
+      property="og:image"
+      content="https://ernestoleo777-dotcom.github.io/RerunLint/stress-preview.png"
+    />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="stress.css" />
+    <script src="route.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="./"><img src="icon.svg" width="33" height="33" alt="" />RerunLint</a>
+        <a href="./" data-zh="扫描项目">Scan project</a>
+        <a class="here" href="stress.html" data-zh="压力测试">Stress test</a>
+        <a href="checker.html" data-zh="表格核对">Table checker</a>
+        <a href="checker.html#precision" data-zh="舍入实验室">Rounding lab</a>
+        <a href="checker.html#evidence" data-zh="证据溯源">Evidence</a>
+        <div class="utility">
+          <button id="lang">中文</button
+          ><a href="https://github.com/ernestoleo777-dotcom/RerunLint">☆ GitHub</a>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>
+            <span data-zh="换一道任务，">Would your winner</span>
+            <em data-zh="冠军会变吗？">still win?</em>
+          </h1>
+          <p data-zh="找出足以改变榜首的最小任务移除集合。数据只在本机处理。">
+            Find the fewest tasks you can remove to change the winner. Your data stays local.
+          </p>
+        </div>
+        <div class="tools">
+          <label class="primary" for="upload" data-zh="↑ 导入 CSV">↑ Open CSV</label
+          ><input id="upload" type="file" accept=".csv,text/csv" /><button id="reset" data-zh="重置">
+            Reset
+          </button>
+        </div>
+      </section>
+      <div class="row info">
+        <b id="source"></b><span id="shape"></span
+        ><a
+          id="origin"
+          href="https://github.com/embeddings-benchmark/embedders-dilemma/blob/12205e1582f7522efc9e3e55487cba3fee83d36f/data/scores.csv"
+          data-zh="来源 ↗"
+          >Source ↗</a
+        >
+        <a href="embedding.csv" download data-zh="下载示例 CSV">Sample CSV ↓</a
+        ><button id="demo" data-zh="恢复示例" hidden>Load demo</button>
+        <span role="status" id="state"></span>
+      </div>
+      <div class="layout">
+        <section class="board card">
+          <div class="row">
+            <h2 data-zh="排行榜">Leaderboard</h2>
+            <select id="direction" aria-label="Direction">
+              <option value="max" data-zh="越高越好">Higher wins</option>
+              <option value="min" data-zh="越低越好">Lower wins</option>
+            </select>
+          </div>
+          <div class="kpis">
+            <div><small data-zh="当前榜首">Current leader</small><strong id="winner"></strong></div>
+            <div><small data-zh="名次变化">Ranks moved</small><strong id="changed"></strong></div>
+            <div>
+              <small data-zh="单项移除后换冠">Single-task flips</small><strong id="flips"></strong>
+            </div>
+          </div>
+          <div class="rank labels">
+            <span>#</span><span data-zh="模型">Model</span><span data-zh="当前得分">Score</span
+            ><span data-zh="变化">Shift</span><span data-zh="名次区间">Rank range</span>
+          </div>
+          <div id="ranking"></div>
+          <div class="row"><button id="more"></button><small id="legend"></small></div>
+        </section>
+        <aside>
+          <section class="insight card">
+            <small data-zh="最小反例">MINIMUM REVERSAL</small>
+            <h2 id="headline"></h2>
+            <p id="story"></p>
+            <button id="apply" data-zh="应用反例 →">Apply reversal →</button>
+          </section>
+          <section class="card weights">
+            <h2 data-zh="评测权重">Weighting</h2>
+            <div class="switch">
+              <button id="macro" data-zh="按类别">By category</button
+              ><button id="task" data-zh="按任务等权">Equal tasks</button>
+            </div>
+            <div id="sliders"></div>
+            <p id="distance"></p>
+          </section>
+        </aside>
+      </div>
+      <section class="card impact">
+        <div class="row">
+          <h2 data-zh="逐项移除测试">Leave one task out</h2>
+          <button id="restore" data-zh="恢复全部任务">Restore tasks</button>
+        </div>
+        <p id="omitted"></p>
+        <div id="influence"></div>
+        <details>
+          <summary data-zh="查看任务得分热力图">Inspect task score heatmap</summary>
+          <p data-zh="每列单独着色，颜色越深代表该任务表现越好。选中单元格查看原始分数。">
+            Darker cells perform better within each column. Select a cell for its source score.
+          </p>
+          <output id="point"></output>
+          <div id="heatmap"></div>
+        </details>
+      </section>
+      <section class="row exports">
+        <a
+          href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/stress.md"
+          data-zh="方法、限制与命令行 ↗"
+          >Method, limits &amp; CLI ↗</a
+        ><button id="share" data-zh="复制场景链接">Copy scenario</button
+        ><button id="picture" data-zh="下载结果图">PNG ↓</button><button id="json">JSON ↓</button
+        ><button id="md">Markdown ↓</button>
+      </section>
+      <footer
+        data-zh="敏感性分析仅反映给定矩阵与权重，不代表原论文有误。支持完整 CSV，首列为 model，之后每列为同方向、同尺度的任务分数，列名可用 类别/任务。"
+      >
+        Sensitivity is conditional on this matrix and weighting. It does not establish a paper error. Use
+        complete CSVs with model first, then comparable same-direction scores. Use category/task headers
+        for groups.
+      </footer>
+    </main>
+    <script src="stress-data.js"></script>
+    <script src="stress.js"></script>
+  </body>
+</html>

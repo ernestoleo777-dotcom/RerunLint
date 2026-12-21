@@ -20,6 +20,8 @@ def check_downloads(site):
     assert (site / "rak-paper.sha256").read_text().strip() == digest + "  rak-paper.zip"
     with zipfile.ZipFile(archive) as bundle:
         assert bundle.read("rak-paper/scripts/paper.py") == (site / "paper.py").read_bytes()
+        assert bundle.read("rak-paper/scripts/project.py") == (site / "project.py").read_bytes()
+    assert re.search(r"ref: [a-f0-9]{40}$", (site / "project-check.yml").read_text(), re.MULTILINE)
     template = (site / "rerunlint.yml").read_text()
     assert re.search(r"RerunLint/paper-action@[a-f0-9]{40}$", template, re.MULTILINE)
 
@@ -165,8 +167,93 @@ def smoke(url):
         browser.close()
 
 
+def product(url):
+    import io
+    from research_audit_kit.project import analyze, inputs
+
+    sample = Path(__file__).resolve().parents[1] / "examples/scan"
+    data = inputs(sample)
+    expected, copies = analyze(data)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome", headless=True)
+        page = browser.new_page(locale="en-US", viewport={"width": 375, "height": 812})
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.goto(url + "?lang=en")
+        expect(page.locator("#state")).to_contain_text("Checked locally", timeout=90000)
+        expect(page.locator("#reason")).to_contain_text("81.0")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 375
+        requests = []
+        page.on("request", lambda req: requests.append(req.url))
+
+        def download(button):
+            with page.expect_download() as event:
+                page.click("#" + button)
+            return event.value.path().read_bytes()
+
+        assert json.loads(download("json")) == expected
+        assert download("copy").decode() == copies["main.tex"]
+        page.click("#filter")
+        expect(page.locator("#rows button")).to_have_count(1)
+        page.click("#lang")
+        expect(page.locator("#reason")).to_contain_text("已复核")
+        assert "需要复核" in download("html").decode()
+        assert "81.0" in download("markdown").decode()
+        page.click("#preview")
+        expect(page.locator("#stats")).to_contain_text("待复核0")
+        assert json.loads(download("json"))["code"] == 0
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, value in data.items():
+                z.writestr(name, value)
+            z.writestr("old.csv", data["rerun.csv"].replace(",81,", ",83,"))
+        page.set_input_files(
+            "#files",
+            {"name": "overleaf.zip", "mimeType": "application/zip", "buffer": archive.getvalue()},
+        )
+        expect(page.locator("#issue")).to_contain_text("old.csv")
+        page.select_option("#results", "rerun.csv")
+        expect(page.locator("#reason")).to_contain_text("81.0")
+        assert json.loads(download("json")) == expected
+        page.set_input_files("#folder", sample)
+        expect(page.locator("#results")).to_have_value("")
+        expect(page.locator("#workspace")).to_be_visible()
+        assert json.loads(download("json")) == expected
+        assert not [r for r in requests if not r.startswith("blob:")], requests
+        page.goto(url + "stress.html?lang=en")
+        expect(page.locator("#state")).to_contain_text("Computed locally", timeout=90000)
+        expect(page.locator("#flips")).to_have_text("3 / 37")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 375
+        page.click("#apply")
+        expect(page.locator("#winner")).to_have_text("Octen-8B", timeout=30000)
+        page.click("#lang")
+        assert "#scenario=" in page.url
+        page.reload()
+        expect(page.locator("#winner")).to_have_text("Octen-8B", timeout=90000)
+        page.click("#task")
+        expect(page.locator("#changed")).to_have_text("17 / 36", timeout=30000)
+        assert download("picture").startswith(b"\x89PNG")
+        requests.clear()
+        page.set_input_files(
+            "#upload",
+            {"name": "local.csv", "mimeType": "text/csv", "buffer": b"model,x,y\nA,3,5\nB,4,1\n"},
+        )
+        expect(page.locator("#winner")).to_have_text("A")
+        assert not page.locator("#share").is_visible()
+        assert not page.url.split("#")[1:] and "local.csv" not in page.url
+        assert len(json.loads(download("json"))["ranking"]) == 2
+        assert not [r for r in requests if not r.startswith("blob:")], requests
+        page.goto(url + "?lang=zh#precision")
+        page.wait_for_url("**/checker.html?lang=zh#precision")
+        assert not errors, errors
+        browser.close()
+
+
 if __name__ == "__main__":
     site = Path(__file__).resolve().parent / "_site"
     if site.exists():
         check_downloads(site)
-    smoke(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8391/")
+    base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8391/"
+    product(base)
+    smoke(base + "checker.html")
+    print("Project, leaderboard, table, precision and evidence checks passed")

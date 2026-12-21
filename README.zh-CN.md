@@ -2,7 +2,13 @@
 
 **重跑实验后，论文里还有哪些旧数字？**
 
-## [▶ 在线核对 LaTeX 表格](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh)
+## [在线扫描项目](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh) · [排行榜压力测试](https://ernestoleo777-dotcom.github.io/RerunLint/stress.html?lang=zh)
+
+打开项目文件夹或含实验结果的 Overleaf ZIP。示例中，论文第 6 行写着 **83.0**，实验记录第 3 行是 **81**。点击「重新核对全部副本」，查看修正后还有哪些差异。原文件保持不变，核对在浏览器本地完成。
+
+[![项目扫描与证据溯源](web/project-zh.png)](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh)
+
+从源码安装后运行 `rak scan .`，用 `rak scan . --format html > review.html` 导出报告。运行 `rak stress examples/stress/embedding.csv`，查看哪一项任务能改变榜首。[项目扫描、工作流与限制](docs/project.md) · [压力测试方法](docs/stress.md)
 
 [English](README.md) · [命令行与 GitHub Action](docs/paper.md) · [真实论文复验](docs/validation.md) · [本地部署](web/README.md)
 
@@ -10,7 +16,7 @@
 
 [**差异能用舍入解释吗？**](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#precision) 十次成绩算出标准差 `0.018`，论文写的是 `0.017`。试着改成 `0.019`，看看结论为什么会变。[用 `rak precision` 复验](docs/precision.md)。
 
-打开示例，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **开始核对**，待复核项就会从 1 变成 0。
+[打开单表编辑器](https://ernestoleo777-dotcom.github.io/RerunLint/checker.html?lang=zh)，点击红色差异行，网页会选中 LaTeX 第 6 行。把 `83.0` 改成 CSV 里的 `81.0`，点击 **开始核对**，待复核项就会从 1 变成 0。
 
 [用十次实验复验一个论文数字](https://ernestoleo777-dotcom.github.io/RerunLint/?lang=zh#pullm) · [观看 16.5 秒演示](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [下载 PR 工作流](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy 等客户端配置](docs/paper.md#codex-claude-code-and-workbuddy)
 

@@ -68,3 +68,8 @@ For validate/trace/doctor/impact, exits: 0 mechanical checks complete, 1 invalid
 
 `rak paper` compares literal LaTeX tabular cells with a results CSV.
 See [examples, exit codes and PR annotations](paper.md).
+
+## Project checks and leaderboard sensitivity
+
+- [`rak scan`](project.md) discovers LaTeX tables and CSVs under a directory or inside a ZIP. Use `--results` to select a run and `--sync-dir` for rechecked copies.
+- [`rak stress`](stress.md) reads a complete model × task CSV and emits JSON. Use `--mode task` to give tasks equal weight.

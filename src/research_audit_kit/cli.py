@@ -73,6 +73,9 @@ def _output_omit_paths(root: str | Path, output: str | Path) -> list[str]:
 
 
 def _run(args: argparse.Namespace) -> int:
+    if args.command in ("scan", "stress"):
+        from . import project, stress
+        return (project if args.command == "scan" else stress).check(args)
     if args.command == "precision":
         from .precision import check
         return check(args)
@@ -300,6 +303,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
+    from . import project, stress
+    project.configure(commands.add_parser("scan", help="discover and reconcile project tables"))
+    stress.configure(commands.add_parser("stress", help="stress-test leaderboard rankings"))
     from .precision import configure as precision_parser
     precision_parser(commands.add_parser("precision", help="check joint mean and SD rounding"))
     from .paper import configure
