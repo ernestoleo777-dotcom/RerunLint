@@ -103,7 +103,7 @@ def test_skill_archive_works_in_isolation(tmp_path):
     package = tmp_path / "skill.zip"
     subprocess.run([sys.executable, ROOT / "tools/package_skill.py", package], check=True)
     with zipfile.ZipFile(package) as archive:
-        assert set(archive.namelist()) == {"rak-paper/SKILL.md", "rak-paper/LICENSE",
+        assert set(archive.namelist()) == {"rak-paper/scripts/project.py", "rak-paper/SKILL.md", "rak-paper/LICENSE",
                                            "rak-paper/scripts/paper.py"}
         archive.extractall(tmp_path)
     result = subprocess.run([sys.executable, "-ISB", tmp_path / "rak-paper/scripts/paper.py",

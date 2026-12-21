@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Translate interface strings only. Editor contents and reports retain source values.
 const chinese = {
+  "Scan project":"扫描项目",
+  "Stress test":"压力测试",
   "Evidence":"证据溯源",
   "Trace a paper number":"追溯论文里的数字",
   ".":"。",

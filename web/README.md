@@ -19,7 +19,7 @@ node build.mjs
 python3 -m http.server 8391 --bind 127.0.0.1 --directory _site
 ~~~
 
-Open [localhost](http://127.0.0.1:8391/). Change 83.0 on line 6 to
+Open [the single-table editor](http://127.0.0.1:8391/checker.html). Change 83.0 on line 6 to
 81.0 and run the check again. Select a result to select the TeX row or
 use its CSV line button to inspect the reference. JSON includes all
 cells even when the issues filter is on. The three starter examples use synthetic data.

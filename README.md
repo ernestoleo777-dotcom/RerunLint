@@ -2,7 +2,20 @@
 
 **Catch stale numbers in LaTeX tables after a rerun.**
 
-## [▶ Try the live table checker](https://ernestoleo777-dotcom.github.io/RerunLint/)
+## [Scan a project](https://ernestoleo777-dotcom.github.io/RerunLint/) · [Stress-test a leaderboard](https://ernestoleo777-dotcom.github.io/RerunLint/stress.html)
+
+Open a folder or an Overleaf ZIP with results. In the demo, line 6 says **83.0** but the rerun says **81**. Click **Recheck all copies** to see what changes. The original stays intact. Files stay in your browser.
+
+[![A mismatch traced from a LaTeX table to a CSV row](web/project-preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
+
+From a checkout, install with `python -m pip install -e .`. Run `rak scan .` in your paper directory or try these examples from the checkout.
+
+```sh
+rak scan examples/scan --format html > review.html   # expected exit 1 for the stale value
+rak stress examples/stress/embedding.csv              # which task changes the winner?
+```
+
+[Project guide](docs/project.md) · [PR workflow ↓](https://ernestoleo777-dotcom.github.io/RerunLint/project-check.yml) · [Stress test explained](docs/stress.md)
 
 [简体中文](README.zh-CN.md) · [CLI & GitHub Action](docs/paper.md) · [Real paper checks](docs/validation.md) · [Run locally](web/README.md)
 
@@ -10,11 +23,11 @@
 
 [**Could it be rounding?**](https://ernestoleo777-dotcom.github.io/RerunLint/#precision) Ten saved scores give an SD of `0.018`. The paper says `0.017`. Try `0.019` and see why the answer changes. [Reproduce with `rak precision`](docs/precision.md).
 
-Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
+[Open the single-table editor](https://ernestoleo777-dotcom.github.io/RerunLint/checker.html). Click the highlighted mismatch to select line 6. Change `83.0` to the CSV value `81.0` and press **Run check**. The review count drops from one to zero.
 
 [Replay a published AUC from 10 seeds](https://ernestoleo777-dotcom.github.io/RerunLint/#pullm) · [Watch the 16.5 s demo](https://ernestoleo777-dotcom.github.io/RerunLint/pullm-demo.mp4) · [Get the PR workflow](https://ernestoleo777-dotcom.github.io/RerunLint/rerunlint.yml) · [WorkBuddy & agent setup](docs/paper.md#codex-claude-code-and-workbuddy)
 
-[![Open the live checker with a sample accuracy mismatch on line 6](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/)
+[![Open the live checker with a sample accuracy mismatch on line 6](web/preview.png)](https://ernestoleo777-dotcom.github.io/RerunLint/checker.html)
 
 Open your own `.tex` and `.csv` files, up to 2 MB each. The same Python checker as `rak paper` runs in your browser. No installation or file upload required.
 

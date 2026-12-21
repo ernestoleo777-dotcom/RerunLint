@@ -46,6 +46,26 @@ await writeFile("_site/rerunlint.yml", workflow.replace("PINNED_REVISION", revis
 
 const icon = (await readFile("icon.svg")).toString("base64");
 const html = await readFile("index.html", "utf8");
-await writeFile("_site/index.html", html.replace('href="icon.svg"', 'href="data:image/svg+xml;base64,' + icon + '"'));
+await writeFile("_site/checker.html", html.replace('href="icon.svg"', 'href="data:image/svg+xml;base64,' + icon + '"'));
 await copyFile("../docs/pullm-demo.mp4", "_site/pullm-demo.mp4");
 await copyFile("pullm-preview.png", "_site/pullm-preview.png");
+
+for (const f of ["stress-worker.js","route.js","stress.js","stress.css"])
+  await copyFile(f, "_site/" + f);
+async function page(input, output) {
+  const source = await readFile(input, "utf8");
+  await writeFile("_site/" + output, source.replaceAll('"icon.svg"', '"data:image/svg+xml;base64,' + icon + '"'));
+}
+await page("stress.html","stress.html");
+await copyFile("../examples/stress/embedding.csv", "_site/embedding.csv");
+await copyFile("../src/research_audit_kit/stress.py", "_site/stress.py");
+execFileSync("python3", ["-ISB","build_stress.py"]);
+for (const f of ["project-worker.js","project.js","project.css"])
+  await copyFile(f,"_site/"+f);
+await page("project.html","index.html");
+await copyFile("../src/research_audit_kit/project.py","_site/project.py");
+await writeFile("_site/project-check.yml",(await readFile("project-check.yml","utf8")).replace("PINNED_REVISION",revision));
+await copyFile("browser_project.py","_site/browser_project.py");
+execFileSync("python3",["-ISB","browser_project.py"]);
+for(const name of ["stress-preview.png","project-preview.png"])
+  await copyFile(name,"_site/"+name);

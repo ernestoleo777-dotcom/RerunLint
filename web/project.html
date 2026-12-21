@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>RerunLint · Check your paper after a rerun</title>
+    <meta
+      name="description"
+      content="Scan LaTeX and CSV files, trace stale numbers and export a rechecked copy locally."
+    />
+    <meta
+      property="og:image"
+      content="https://ernestoleo777-dotcom.github.io/RerunLint/project-preview.png"
+    />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="stress.css" />
+    <script src="route.js"></script>
+    <link rel="stylesheet" href="project.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="./"><img src="icon.svg" width="33" height="33" alt="" />RerunLint</a>
+        <a class="here" href="./" data-zh="扫描项目">Scan project</a>
+        <a href="stress.html" data-zh="压力测试">Stress test</a>
+        <a href="checker.html" data-zh="表格核对">Table checker</a>
+        <a href="checker.html#precision" data-zh="舍入实验室">Rounding lab</a>
+        <a href="checker.html#evidence" data-zh="证据溯源">Evidence</a>
+        <div class="utility">
+          <button id="lang">中文</button
+          ><a href="https://github.com/ernestoleo777-dotcom/RerunLint">☆ GitHub</a>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>
+            <span data-zh="实验重跑了，">Reran the experiment?</span><br /><em
+              data-zh="论文数字跟上了吗？"
+              >Check the paper.</em
+            >
+          </h1>
+          <p data-zh="拖入 LaTeX 和 CSV，或选择含结果的 Overleaf ZIP。所有核对都在本机完成。">
+            Drop LaTeX and CSV files or an Overleaf ZIP with results. Files stay on this device.
+          </p>
+        </div>
+        <div class="tools">
+          <input id="folder" hidden type="file" webkitdirectory multiple /><input
+            id="files"
+            hidden
+            type="file"
+            accept=".tex,.csv,.zip"
+            multiple
+          />
+          <button class="primary" id="open" data-zh="打开项目文件夹">Open project folder</button
+          ><button id="pick" data-zh="选择文件或 ZIP">Files or ZIP</button>
+        </div>
+      </section>
+      <div class="row info">
+        <b id="source"></b><button id="reset" data-zh="恢复示例">Reset demo</button>
+        <label
+          ><span data-zh="结果来源">Results</span>
+          <select id="results"></select
+        ></label>
+        <span id="state" role="status"></span>
+      </div>
+      <p id="issue" role="alert"></p>
+      <div id="workspace" class="layout">
+        <section class="card">
+          <div class="row">
+            <h2 data-zh="核对结果">Paper check</h2>
+            <button id="filter"></button>
+          </div>
+          <div class="kpis" id="stats"></div>
+          <div class="entry labels">
+            <span data-zh="模型 / 指标">Row / Metric</span><span data-zh="论文">Paper</span
+            ><span data-zh="实验">Run</span><span data-zh="核对状态">Status</span>
+          </div>
+          <div id="rows"></div>
+        </section>
+        <aside class="card" id="trace">
+          <small data-zh="证据溯源">SOURCE TRACE</small>
+          <h2 id="metric"></h2>
+          <div id="pair"></div>
+          <p id="reason"></p>
+          <button class="primary" id="copy"></button>
+          <button id="preview"></button>
+        </aside>
+      </div>
+      <div class="row exports" id="exports">
+        <h2 data-zh="下载核对报告">Save report</h2>
+        <button id="html" data-zh="可视化 HTML ↓">Visual HTML ↓</button><button id="json">JSON ↓</button
+        ><button id="markdown">Markdown ↓</button>
+      </div>
+      <footer>
+        <div class="row">
+          <code>rak scan .</code>
+          <a href="project-check.yml" download data-zh="下载 GitHub 工作流">GitHub workflow ↓</a>
+          <a href="rak-paper.zip" download>WorkBuddy Skill ↓</a>
+          <a
+            href="https://github.com/ernestoleo777-dotcom/RerunLint/blob/main/docs/project.md"
+            data-zh="使用指南与限制 ↗"
+            >Guide & limits ↗</a
+          >
+        </div>
+        <p
+          data-zh="仅核对可解析的表格。按行名和指标匹配，来源不唯一时需手选。仅为可定位的纯数字生成复核副本，原文件保持不变。"
+        >
+          Checks supported tables by row and metric. Select a source if several runs overlap. Only
+          unambiguous plain numbers qualify for rechecked copies. Originals stay untouched.
+        </p>
+      </footer>
+    </main>
+    <script src="project-data.js"></script>
+    <script src="project.js"></script>
+  </body>
+</html>

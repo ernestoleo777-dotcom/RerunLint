@@ -5,7 +5,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = {"SKILL.md": "skills/rak-paper/SKILL.md",
+FILES = {"scripts/project.py": "src/research_audit_kit/project.py",
+         "SKILL.md": "skills/rak-paper/SKILL.md",
          "scripts/paper.py": "src/research_audit_kit/paper.py", "LICENSE": "LICENSE"}
 
 if __name__ == "__main__":
