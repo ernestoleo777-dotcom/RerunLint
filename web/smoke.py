@@ -215,7 +215,31 @@ def product(url):
         page.select_option("#results", "rerun.csv")
         expect(page.locator("#reason")).to_contain_text("81.0")
         assert json.loads(download("json")) == expected
-        page.set_input_files("#folder", sample)
+        # Exercise nested relative paths independently of the OS directory picker.
+        page.evaluate("""entries => {
+          const input = document.querySelector('#folder');
+          const transfer = new DataTransfer();
+          for (const [name, body] of Object.entries(entries)) {
+            const file = new File([body], name);
+            Object.defineProperty(file, 'webkitRelativePath', {value:'demo/sub/' + name});
+            transfer.items.add(file);
+          }
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('change', {bubbles:true}));
+        }""", data)
+        expect(page.locator("#results")).to_have_value("")
+        expect(page.locator("#workspace")).to_be_visible()
+        nested = {"sub/" + name: value for name, value in data.items()}
+        assert json.loads(download("json")) == analyze(nested)[0]
+        # Chrome on macOS also permits native directory selection in headless mode.
+        if sys.platform == "darwin":
+            cdp = page.context.new_cdp_session(page)
+            root = cdp.send("DOM.getDocument")["root"]["nodeId"]
+            folder = cdp.send("DOM.querySelector", {"nodeId":root, "selector":"#folder"})
+            cdp.send("DOM.setFileInputFiles", {"nodeId":folder["nodeId"],"files":[str(sample)]})
+            expect(page.locator("#results option")).to_have_text(["自动识别", "rerun.csv"])
+            assert json.loads(download("json")) == expected
+        page.click("#reset")
         expect(page.locator("#results")).to_have_value("")
         expect(page.locator("#workspace")).to_be_visible()
         assert json.loads(download("json")) == expected
